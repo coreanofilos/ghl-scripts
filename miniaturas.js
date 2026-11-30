@@ -1,4 +1,4 @@
-/* Coreanófilos — miniaturas de las lecciones (v3.0.0, diseño "A3")
+/* Coreanófilos — miniaturas de las lecciones (v3.1.0, diseño "A3")
    Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
    color e ícono según el tipo de material, etiqueta con el tema de la lección,
    ondas suaves y partículas flotando.
@@ -52,9 +52,9 @@
   var TIPOS = [
     { re: /^Un vistazo a la lecci/i, es: 'Resumen', icon: 'sparkles', a: '#EDE4FF', b: '#FFF1C7', acc: '#6200F3', dk: '#4500AB', pill: '#FFFFFF' },
     { re: /^Pr[aá]ctica de Escucha/i, es: 'Escucha', icon: 'headphones', a: '#DDF7F1', b: '#E7E3FF', acc: '#14B8A6', dk: '#134E4A', pill: '#FFFFFF' },
-    { re: /^Lista de Vocabulario/i, es: 'Vocabulario', icon: 'vocabulary', a: '#DCFCE7', b: '#EDE7FF', acc: '#22C55E', dk: '#14532D', pill: '#FFFFFF' },
+    { re: /^Lista de Vocabulario/i, es: 'Vocabulario', icon: 'vocabulary', a: '#E0F2FE', b: '#EDE7FF', acc: '#0EA5E9', dk: '#075985', pill: '#FFFFFF' },
     { re: /^Material de Clase/i, es: 'Material de clase', icon: 'book', a: '#EDE4FF', b: '#F8F3FF', acc: '#7C3AED', dk: '#4C1D95', pill: '#FFFFFF' },
-    { re: /^Lectura y Pronunciaci/i, es: 'Lectura', icon: 'language', a: '#E0F2FE', b: '#EDE7FF', acc: '#0EA5E9', dk: '#075985', pill: '#FFFFFF' },
+    { re: /^Lectura y Pronunciaci/i, es: 'Lectura', icon: 'language', a: '#DCFCE7', b: '#EDE7FF', acc: '#22C55E', dk: '#14532D', pill: '#FFFFFF' },
     { re: /^(Tarea|C[aá]psula)/i, es: 'Cápsula', icon: 'notebook', a: '#FCE7F3', b: '#EDE7FF', acc: '#EC4899', dk: '#831843', pill: '#FFFFFF' },
     { re: /^Repaso/i, es: 'Repaso', icon: 'repeat', a: '#FFEDD5', b: '#F3E8FF', acc: '#F97316', dk: '#7C2D12', pill: '#FFFFFF' },
     { re: /(Quiz|Conocimiento)/i, es: 'Quiz', icon: 'trophy', a: '#FFF1C7', b: '#FDE7F3', acc: '#F5B400', dk: '#7A5200', pill: '#5B3A00' }
@@ -86,9 +86,9 @@
       '.cf-mini-ondas{position:absolute;left:0;bottom:0;width:100%;height:41%}' +
       '.cf-mini-p{position:absolute;border-radius:50%;animation:cfMiniFlota ease-in-out infinite}' +
       '@keyframes cfMiniFlota{0%,100%{transform:translate(0,0);opacity:.35}50%{transform:translate(.4em,-1.1em);opacity:.8}}' +
-      '.cf-mini-ic{position:absolute;left:1.4em;top:1.4em;width:4.8em;height:4.8em;border-radius:50%;background:#fff;' +
+      '.cf-mini-ic{position:absolute;left:1.3em;top:1.2em;width:6em;height:6em;border-radius:1.7em;background:#fff;' +
       'display:flex;align-items:center;justify-content:center}' +
-      '.cf-mini-ic svg{width:2.6em;height:2.6em}' +
+      '.cf-mini-ic svg{width:3.5em;height:3.5em}' +
       '.cf-mini-tema{position:absolute;right:1em;top:.9em;display:flex;align-items:center;gap:.35em;max-width:55%;padding:.3em .8em;' +
       'border-radius:999px;background:rgba(255,255,255,.75);font-size:.95em;font-weight:700;white-space:nowrap;overflow:hidden}' +
       '.cf-mini-tema svg{width:1.15em;height:1.15em;flex:0 0 auto}' +
@@ -213,7 +213,7 @@
     css();
     programar();
     new MutationObserver(programar).observe(document.body, { childList: true, subtree: true });
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.0.0');
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.1.0');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
