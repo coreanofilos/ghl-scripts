@@ -1,4 +1,4 @@
-/* Coreanófilos — miniaturas de las lecciones (v3.1.0, diseño "A3")
+/* Coreanófilos — miniaturas de las lecciones (v3.2.0, diseño "A3")
    Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
    color e ícono según el tipo de material, etiqueta con el tema de la lección,
    ondas suaves y partículas flotando.
@@ -65,8 +65,6 @@
   var PARTICULAS = [[58, 26, .8, 0, 0, 7], [74, 52, .6, 1, 1.5, 9], [86, 30, .5, 0, 3, 8], [42, 60, .5, 1, 2, 10],
                     [66, 72, .45, 0, 4, 7.5], [92, 62, .7, 1, .8, 11], [34, 18, .4, 0, 5, 9]];
 
-  var RE_LECCION = /^(?:Lecci[oó]n\s*(\d{1,2})\s*[—–-]|(Fundamentos)\b)/i;
-
   function svg(nombre, grosor, color) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="' + grosor +
       '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS[nombre] || ICONOS.book) + '</svg>';
@@ -77,8 +75,7 @@
     var s = document.createElement('style');
     s.id = 'cf-mini-css';
     s.textContent =
-      '.cf-mini{position:relative;flex:0 0 auto;box-sizing:border-box;width:var(--cf-mini-w,160px);aspect-ratio:16/9;' +
-      'font-size:calc(var(--cf-mini-w,160px) / 20);border-radius:1.4em;overflow:hidden;user-select:none;' +
+      '.cf-mini{position:absolute;z-index:1;box-sizing:border-box;font-size:8px;border-radius:1.4em;overflow:hidden;user-select:none;' +
       'font-family:"Montserrat",system-ui,sans-serif;box-shadow:0 .6em 1.6em rgba(98,0,243,.10),inset 0 0 0 1px rgba(255,255,255,.7)}' +
       '.cf-mini *{box-sizing:border-box}' +
       '.cf-mini-glow{position:absolute;width:12em;height:12em;border-radius:50%;right:-3em;top:-4em}' +
@@ -96,11 +93,10 @@
       '.cf-mini-tipo{position:absolute;left:1.2em;bottom:.8em;max-width:72%;padding:.3em .9em;border-radius:999px;' +
       'font-size:1em;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '.cf-mini-ses{position:absolute;right:1.2em;bottom:1em;font-size:1em;font-weight:700;opacity:.7}' +
-      '.cf-item[data-cf-type="resumen"] .cf-mini{--cf-mini-w:96px}' +
-      '.cf-item[data-cf-type="resumen"] .cf-mini-ic{left:50%;top:50%;transform:translate(-50%,-50%);width:5.6em;height:5.6em}' +
-      '.cf-item[data-cf-type="resumen"] .cf-mini-ic svg{width:3em;height:3em}' +
-      '.cf-item[data-cf-type="resumen"] .cf-mini-tema,.cf-item[data-cf-type="resumen"] .cf-mini-tipo,.cf-item[data-cf-type="resumen"] .cf-mini-ses{display:none}' +
-      '@media (max-width:600px){.cf-mini{--cf-mini-w:120px}.cf-mini-tema{display:none}}' +
+            '.cf-mini-sm .cf-mini-ic{left:50%;top:50%;transform:translate(-50%,-50%);width:5.6em;height:5.6em}' +
+      '.cf-mini-sm .cf-mini-ic svg{width:3em;height:3em}' +
+      '.cf-mini-sm .cf-mini-tema,.cf-mini-sm .cf-mini-tipo,.cf-mini-sm .cf-mini-ses,.cf-mini-sm .cf-mini-ondas{display:none}' +
+      '.cf-mini-xs .cf-mini-tema{display:none}' +
       '@media (prefers-reduced-motion:reduce){.cf-mini-p{animation:none}}';
     document.head.appendChild(s);
   }
@@ -120,40 +116,47 @@
     return m ? 'S' + m[1] : '';
   }
 
-  // Encabezados de lección en la página ("Lección 3 — Lugares", "Fundamentos")
-  function encabezados() {
-    var out = [], all = document.body.querySelectorAll('h1,h2,h3,h4,p,span,div,a');
-    for (var i = 0; i < all.length; i++) {
-      var el = all[i];
-      if (el.closest('.category-list-block, .cf-item, .cf-mini')) continue;
-      var m = textoPropio(el).match(RE_LECCION);
-      if (m) out.push({ el: el, n: m[2] ? 0 : parseInt(m[1], 10) });
+  // Lección de cada material: 1) su descripción ("Lección N"), 2) el "Un vistazo a la lección N"
+  // que va antes en la página, 3) un título "Lección N" del contenido principal.
+  var RE_VISTAZO = /^Un vistazo a (?:la lecci[oó]n\s*(\d{1,2})|(Fundamentos))/i;
+
+  function anclas(items) {
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var m = texto(items[i].querySelector('.cat-lesson-title, .cf-item-title')).match(RE_VISTAZO);
+      if (m) out.push({ el: items[i], n: m[2] ? 0 : parseInt(m[1], 10) });
     }
     return out;
   }
 
-  function leccionDe(it, heads) {
-    var desc = texto(it.querySelector('.cat-lesson-desc')) || texto(it);
-    var m = desc.match(/Lecci[oó]n\s*(\d{1,2})/i);
-    if (m) return parseInt(m[1], 10);
-    if (/Fundamentos/i.test(desc)) return 0;
-    var n = null;
-    for (var i = 0; i < heads.length; i++) {
-      if (heads[i].el.compareDocumentPosition(it) & Node.DOCUMENT_POSITION_FOLLOWING) n = heads[i].n;
+  function leccionPagina() {
+    var raiz = document.getElementById('cp-main-content') || document.body;
+    var all = raiz.querySelectorAll('h1,h2,h3,h4,p,span,div,a'), vistos = {};
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].closest('.category-list-block, .cf-item, .cf-mini')) continue;
+      var m = textoPropio(all[i]).match(/^Lecci[oó]n\s*(\d{1,2})\b/i);
+      if (m) vistos[m[1]] = 1;
     }
-    if (n === null) {
-      var t = (document.title || '').match(/Lecci[oó]n\s*(\d{1,2})/i);
-      if (t) n = parseInt(t[1], 10);
-    }
-    return n;
+    var k = Object.keys(vistos);
+    return k.length === 1 ? parseInt(k[0], 10) : null;   // solo si no hay duda
   }
 
-  function crear(t, lec, titulo, ancho) {
+  function leccionDe(it, marcas, pagina) {
+    var desc = texto(it.querySelector('.cat-lesson-desc'));
+    var m = desc.match(/Lecci[oó]n\s*(\d{1,2})/i);
+    if (m) return parseInt(m[1], 10);
+    var n = null;
+    for (var i = 0; i < marcas.length; i++) {
+      if (marcas[i].el === it || (marcas[i].el.compareDocumentPosition(it) & Node.DOCUMENT_POSITION_FOLLOWING)) n = marcas[i].n;
+    }
+    return n !== null ? n : pagina;
+  }
+
+  function crear(t, lec, titulo) {
     var tema = (lec !== null && TEMAS[lec]) ? TEMAS[lec] : null;
     var d = document.createElement('div');
     d.className = 'cf-mini';
     d.setAttribute('aria-hidden', 'true');
-    if (ancho) d.style.setProperty('--cf-mini-w', ancho + 'px');
     d.style.background = 'linear-gradient(135deg,' + t.a + ' 0%,' + t.b + ' 100%)';
     var parts = PARTICULAS.map(function (p) {
       return '<i class="cf-mini-p" style="left:' + p[0] + '%;top:' + p[1] + '%;width:' + p[2] + 'em;height:' + p[2] + 'em;background:' +
@@ -177,28 +180,59 @@
     return d;
   }
 
+  // Coloca la miniatura exactamente encima del espacio de la imagen original
+  function ajustar(mini, img) {
+    var w = img.offsetWidth, h = img.offsetHeight;
+    var caja = img.parentElement;
+    if (caja && caja.clientWidth && caja.clientWidth < w) w = caja.clientWidth;
+    if (caja && caja.clientHeight && caja.clientHeight < h) h = caja.clientHeight;
+    if (!w || !h) { mini.style.display = 'none'; return; }
+    mini.style.display = '';
+    mini.style.left = img.offsetLeft + 'px';
+    mini.style.top = img.offsetTop + 'px';
+    mini.style.width = w + 'px';
+    mini.style.height = h + 'px';
+    mini.style.fontSize = (w / 20) + 'px';
+    mini.classList.toggle('cf-mini-sm', w < 120);
+    mini.classList.toggle('cf-mini-xs', w < 150);
+  }
+
+  var observador = window.ResizeObserver ? new ResizeObserver(function (ents) {
+    ents.forEach(function (e) { if (e.target.__cfMini) ajustar(e.target.__cfMini, e.target); });
+  }) : null;
+
   function procesar() {
     var items = document.querySelectorAll('.category-list-block, .cf-item');
     if (!items.length) return;
-    var heads = encabezados();
+    var marcas = anclas(items), pagina = leccionPagina();
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       var tEl = it.querySelector('.cat-lesson-title, .cf-item-title');
       var titulo = texto(tEl);
       if (!titulo) continue;
-      var lec = leccionDe(it, heads);
+      var lec = leccionDe(it, marcas, pagina);
       var firma = titulo + '|' + lec;
-      var hecho = it.querySelector('.cf-mini');
-      if (hecho && it.getAttribute('data-cf-mini-for') === firma) continue;
-      var img = null, imgs = it.querySelectorAll('img');
-      for (var k = 0; k < imgs.length; k++) {
-        if (!imgs[k].closest('.cf-mini') && !(tEl && tEl.contains(imgs[k]))) { img = imgs[k]; break; }
+      var img = it.__cfImg;
+      if (!img || !it.contains(img)) {
+        img = null;
+        var imgs = it.querySelectorAll('img');
+        for (var k = 0; k < imgs.length; k++) {
+          if (!imgs[k].closest('.cf-mini') && !(tEl && tEl.contains(imgs[k]))) { img = imgs[k]; break; }
+        }
       }
-      if (!img && !hecho) continue;
-      var ancho = img ? Math.round(img.getBoundingClientRect().width) : 0;
-      var mini = crear(tipoDe(titulo), lec, titulo, ancho >= 60 ? ancho : 0);
-      if (hecho) hecho.replaceWith(mini);
-      else { img.style.display = 'none'; img.insertAdjacentElement('beforebegin', mini); }
+      if (!img) continue;
+      if (img.__cfMini && img.__cfMini.isConnected && it.getAttribute('data-cf-mini-for') === firma) { ajustar(img.__cfMini, img); continue; }
+      if (img.__cfMini) img.__cfMini.remove();
+      var caja = img.parentElement;
+      if (window.getComputedStyle(caja).position === 'static') caja.style.position = 'relative';
+      var mini = crear(tipoDe(titulo), lec, titulo);
+      img.style.visibility = 'hidden';
+      caja.appendChild(mini);
+      img.__cfMini = mini;
+      it.__cfImg = img;
+      ajustar(mini, img);
+      if (observador) observador.observe(img);
+      if (!img.complete) img.addEventListener('load', function () { if (this.__cfMini) ajustar(this.__cfMini, this); });
       it.setAttribute('data-cf-mini-for', firma);
     }
   }
@@ -213,7 +247,7 @@
     css();
     programar();
     new MutationObserver(programar).observe(document.body, { childList: true, subtree: true });
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.1.0');
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.2.0');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
