@@ -1,4 +1,4 @@
-/* Coreanófilos — miniaturas de las lecciones (v3.6.0, diseño "A3")
+/* Coreanófilos — miniaturas de las lecciones (v3.6.1, diseño "A3")
    Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
    color e ícono según el tipo de material, etiqueta con el tema de la lección,
    ondas suaves y partículas flotando.
@@ -255,6 +255,7 @@
 
   // Lista lateral dentro de una lección ("7.1 Lista de Vocabulario — Sesión 6"…):
   // busca imágenes pequeñas cuya fila tenga el título de un material conocido.
+  var RE_UN_VISTAZO = /^¡?\s*Un vistazo/i;
   var RE_MATERIAL = /^(?:\d+(?:\.\d+)?\s*)?(?:¡?\s*Un vistazo|Pr[aá]ctica de Escucha|Lista de Vocabulario|Material de Clase|Lectura y Pronunciaci|Tarea|C[aá]psula|Repaso|Quiz|Conocimiento)/i;
 
   function leccionDeLaPagina() {
@@ -290,7 +291,7 @@
   // La "tarjeta" visible de cada material: el elemento con la línea de color a la izquierda
   function tarjeta(it) {
     var el = it;
-    for (var i = 0; i < 4 && el && el !== document.body; i++) {
+    for (var i = 0; i < 2 && el && el !== document.body; i++) {
       if (parseFloat(window.getComputedStyle(el).borderLeftWidth) >= 3) return el;
       el = el.parentElement;
     }
@@ -319,15 +320,30 @@
     });
   }
 
-  // Misma altura para todos los materiales visibles (menos el "Un vistazo")
+  // Misma altura para todos los materiales visibles (menos los "Un vistazo").
+  // Se aplica al bloque del material (no a contenedores más grandes) y se ignoran valores raros.
   function igualar(items) {
-    var cs = tarjetas(items).filter(function (c) { return !c.resumen; }), max = 0;
-    cs.forEach(function (c) { c.el.style.minHeight = ''; });
-    cs.forEach(function (c) { var h = c.el.getBoundingClientRect().height; if (h > max) max = h; });
-    if (!max || cs.length < 2) return;
-    cs.forEach(function (c) {
-      c.el.style.setProperty('box-sizing', 'border-box', 'important');
-      c.el.style.setProperty('min-height', Math.ceil(max) + 'px', 'important');
+    var lista = [], i;
+    for (i = 0; i < items.length; i++) {
+      var it = items[i], dentro = false;
+      for (var k = 0; k < items.length; k++) if (k !== i && items[k].contains(it)) { dentro = true; break; }
+      if (dentro) continue;                                  // solo el bloque exterior de cada material
+      var tt = texto(it.querySelector('.cat-lesson-title, .cf-item-title'));
+      if (!tt || RE_UN_VISTAZO.test(tt)) continue;
+      lista.push(it);
+    }
+    lista.forEach(function (el) { el.style.removeProperty('min-height'); });
+    var alturas = lista.map(function (el) { return el.getBoundingClientRect().height; }).filter(function (h) { return h > 0; });
+    if (alturas.length < 2) return;
+    var orden = alturas.slice().sort(function (a, b) { return a - b; });
+    var mediana = orden[Math.floor(orden.length / 2)];
+    var max = 0;
+    alturas.forEach(function (h) { if (h <= mediana * 1.5 && h > max) max = h; });
+    lista.forEach(function (el) {
+      if (el.getBoundingClientRect().height > 0) {
+        el.style.setProperty('box-sizing', 'border-box', 'important');
+        el.style.setProperty('min-height', Math.ceil(max) + 'px', 'important');
+      }
     });
   }
 
@@ -343,7 +359,7 @@
     new MutationObserver(programar).observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', programar);
     document.addEventListener('click', function () { setTimeout(programar, 350); }, true);
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.6.0');
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.6.1');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
