@@ -1,0 +1,501 @@
+/* =========================================================
+   Coreanófilos — Mini juegos para las páginas del curso (GHL)
+   Archivo alojado en GitHub (coreanofilos/ghl-scripts) y cargado por jsDelivr.
+   Tipos de juego: opciones · huecos · parejas · ordenar
+   Extras: velocidad de audio · bloques ocultables · etiquetas de pista ·
+           onda de sonido · etiquetas de personaje en diálogos
+   Cómo se marca el contenido en la lección (GHL conserva clases y data-*):
+     <div class="cf-juego" data-cf='{"tipo":"opciones",...}'> versión sin JS </div>
+     <div class="cf-ocultar" data-cf-titulo="Ver la conversación"> ... </div>
+     <div class="cf-pistas"><span>PISTA 1</span> <span>Lenta</span> ...</div>
+     <div class="cf-onda"></div>
+     <div class="cf-dialogo"><p><strong>민호</strong><br>...</p></div>
+   ========================================================= */
+(function () {
+  if (window.__cfJuegos) return;
+  window.__cfJuegos = true;
+
+  /* ---------- TEXTOS (solo cambia esto) ---------- */
+  var T = {
+    revisar: 'Revisar',
+    reintentar: 'Intentar otra vez',
+    correcto: '¡Correcto!',
+    incorrecto: 'Casi. Inténtalo otra vez.',
+    terminado: '¡Lo lograste! 💜',
+    puntaje: 'Puntaje',
+    tocaPalabra: 'Toca un espacio y luego una palabra. Toca una palabra puesta para quitarla.',
+    tocaPar: 'Toca una palabra a la izquierda y luego cómo suena a la derecha.',
+    tocaOrden: 'Toca las piezas en el orden correcto. Toca una pieza puesta para quitarla.',
+    velocidad: 'Velocidad'
+  };
+  var VELOCIDADES = [0.75, 1];
+  /* ----------------------------------------------- */
+
+  var C = { ink: '#1E1B4B', teal: '#14B8A6', tealDark: '#0F766E', tealSoft: '#CCFBF1', ok: '#15803D', okSoft: '#DCFCE7', bad: '#B91C1C', badSoft: '#FEE2E2', ko: '#312E81' };
+
+  function addStyles() {
+    if (document.getElementById('cfg-css')) return;
+    var css = [
+      '.cfg{font-family:"Montserrat","Noto Sans KR",sans-serif;color:#1f2937;margin:4px 0 0}',
+      '.cfg-help{font-size:.88em;color:#6b7280;margin:0 0 14px}',
+      '.cfg-q{background:#fff;border:1px solid #E0E7FF;border-radius:12px;padding:14px 16px;margin:0 0 12px}',
+      '.cfg-q-t{font-weight:700;margin:0 0 10px;line-height:1.5}',
+      '.cfg-opt{display:block;width:100%;text-align:left;box-sizing:border-box;margin:0 0 8px;padding:10px 14px;border:1.5px solid #E0E7FF;border-radius:10px;background:#fff;font:inherit;font-size:.97em;color:#1f2937;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}',
+      '.cfg-opt:hover:not([disabled]){border-color:' + C.teal + ';background:#F0FDFA;transform:translateX(2px)}',
+      '.cfg-opt[disabled]{cursor:default}',
+      '.cfg-opt.cfg-ok{border-color:' + C.ok + ';background:' + C.okSoft + ';color:' + C.ok + ';font-weight:700}',
+      '.cfg-opt.cfg-bad{border-color:' + C.bad + ';background:' + C.badSoft + ';color:' + C.bad + '}',
+      '.cfg-exp{margin:6px 0 0;padding:10px 12px;border-radius:8px;background:#F0FDFA;font-size:.92em;line-height:1.55}',
+      '.cfg-exp b{color:' + C.tealDark + '}',
+      '.cfg-score{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:' + C.ink + ';color:#fff;border-radius:12px;padding:12px 16px;margin:6px 0 0;font-weight:700}',
+      '.cfg-score span{color:#5EEAD4}',
+      '.cfg-line{font-family:"Noto Sans KR","Montserrat",sans-serif;font-size:1.1em;line-height:2.4;margin:0 0 6px}',
+      '.cfg-slot{display:inline-flex;align-items:center;justify-content:center;min-width:74px;height:36px;line-height:1;vertical-align:middle;margin:0 3px;padding:0 10px;box-sizing:border-box;border:2px dashed #99F6E4;border-radius:8px;background:#fff;font:inherit;font-weight:700;color:' + C.ko + ';cursor:pointer;text-align:center}',
+      '.cfg-slot.cfg-act{border-style:solid;border-color:' + C.teal + ';box-shadow:0 0 0 3px rgba(20,184,166,.18)}',
+      '.cfg-slot.cfg-ok{border:2px solid ' + C.ok + ';background:' + C.okSoft + ';color:' + C.ok + ';cursor:default}',
+      '.cfg-slot.cfg-bad{border:2px solid ' + C.bad + ';background:' + C.badSoft + ';color:' + C.bad + '}',
+      '.cfg-bank{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px;padding:14px;border-radius:12px;background:' + C.ink + '}',
+      '.cfg-chip{display:inline-block;padding:8px 14px;border:none;border-radius:999px;background:#fff;font-family:"Noto Sans KR","Montserrat",sans-serif;font-size:1.02em;font-weight:700;color:' + C.ko + ';cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15);transition:transform .12s,background .12s}',
+      '.cfg-chip:hover:not([disabled]){transform:translateY(-2px);background:' + C.tealSoft + '}',
+      '.cfg-chip[disabled]{opacity:.25;cursor:default;transform:none}',
+      '.cfg-btn{display:inline-block;margin:12px 8px 0 0;padding:10px 22px;border:none;border-radius:999px;background:' + C.teal + ';color:#fff;font-family:"Montserrat",sans-serif;font-weight:800;font-size:.95em;cursor:pointer;box-shadow:0 4px 12px rgba(20,184,166,.3);transition:transform .15s,background .15s}',
+      '.cfg-btn:hover{background:' + C.tealDark + ';transform:translateY(-1px)}',
+      '.cfg-btn.cfg-sec{background:#fff;color:' + C.tealDark + ';border:1.5px solid #99F6E4;box-shadow:none}',
+      '.cfg-msg{margin:12px 0 0;font-weight:700}',
+      '.cfg-msg.cfg-ok{color:' + C.ok + '}.cfg-msg.cfg-bad{color:' + C.bad + '}',
+      '.cfg-pairs{display:flex;gap:14px}',
+      '.cfg-col{flex:1 1 0;display:flex;flex-direction:column;gap:8px}',
+      '.cfg-card{padding:12px 10px;border:1.5px solid #E0E7FF;border-radius:10px;background:#fff;font-family:"Noto Sans KR","Montserrat",sans-serif;font-size:1.08em;font-weight:700;color:' + C.ko + ';cursor:pointer;text-align:center;transition:border-color .15s,background .15s,transform .15s}',
+      '.cfg-card:hover:not([disabled]){border-color:' + C.teal + ';background:#F0FDFA}',
+      '.cfg-card.cfg-sel{border-color:' + C.teal + ';background:' + C.tealSoft + ';box-shadow:0 0 0 3px rgba(20,184,166,.2)}',
+      '.cfg-card.cfg-ok{border-color:' + C.ok + ';background:' + C.okSoft + ';color:' + C.ok + ';cursor:default;opacity:.75}',
+      '.cfg-card.cfg-bad{border-color:' + C.bad + ';background:' + C.badSoft + ';animation:cfgShake .35s}',
+      '@keyframes cfgShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}',
+      '.cfg-ord{background:#fff;border:1px solid #E0E7FF;border-radius:12px;padding:14px 16px;margin:0 0 12px}',
+      '.cfg-hint{font-size:.9em;color:#6b7280;margin:0 0 10px}',
+      '.cfg-ans{min-height:46px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border:2px dashed #99F6E4;border-radius:10px;background:#F0FDFA;margin:0 0 10px}',
+      '.cfg-ans.cfg-ok{border:2px solid ' + C.ok + ';background:' + C.okSoft + '}',
+      '.cfg-ans.cfg-bad{border:2px solid ' + C.bad + ';background:' + C.badSoft + '}',
+      '.cfg-pcs{display:flex;flex-wrap:wrap;gap:6px}',
+      '.cfg-pcs .cfg-chip{background:' + C.ink + ';color:#fff}',
+      '.cfg-pcs .cfg-chip:hover:not([disabled]){background:' + C.ko + '}',
+      '.cfg-ans .cfg-chip{box-shadow:none;border:1.5px solid #99F6E4}',
+      '.cfg-speed{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 0}',
+      '.cfg-speed small{color:#C7D2FE;font-weight:700;margin-right:4px}',
+      '.cfg-sp{padding:4px 12px;border-radius:999px;border:1px solid #5EEAD4;background:transparent;color:#5EEAD4;font-family:"Montserrat",sans-serif;font-weight:700;font-size:.82em;cursor:pointer}',
+      '.cfg-sp.cfg-on{background:#5EEAD4;color:' + C.ink + '}',
+      '.cfg-pop{animation:cfgPop .4s cubic-bezier(.2,1.4,.4,1)}',
+      '@keyframes cfgPop{from{transform:scale(.85);opacity:.4}to{transform:scale(1);opacity:1}}',
+      '.cf-pistas span{display:inline-block;margin:0 6px 6px 0;padding:3px 12px;border:1px solid #5EEAD4;border-radius:999px;color:#5EEAD4!important;font-size:.8em;font-weight:600;line-height:1.5}',
+      '.cf-pistas span.cfg-p-main{background:' + C.teal + ';border-color:' + C.teal + ';color:#fff!important;font-weight:800}',
+      '.cf-pistas span.cfg-p-on{background:#5EEAD4;color:' + C.ink + '!important;font-weight:800}',
+      '.cf-onda{display:flex;align-items:flex-end;gap:4px;height:40px;margin:14px 0 0}',
+      '.cf-onda i{display:block;width:5px;border-radius:3px;background:' + C.teal + ';animation:cfgWave 1.6s ease-in-out infinite}',
+      '.cf-onda i:nth-child(even){background:#5EEAD4}',
+      '@keyframes cfgWave{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1)}}',
+      '.cf-onda i{transform-origin:bottom}',
+      '.cfg-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;margin:0 0 12px;padding:12px 20px;border:none;border-radius:10px;background:' + C.teal + ';color:#fff;font-family:"Montserrat",sans-serif;font-weight:800;font-size:.98em;cursor:pointer;text-align:left}',
+      '.cfg-toggle:hover{background:' + C.tealDark + '}',
+      '.cfg-toggle.cfg-sec{background:#fff;color:' + C.tealDark + ';border:2px dashed #99F6E4}',
+      '.cfg-toggle b{font-size:1.2em;transition:transform .2s}',
+      '.cfg-toggle.cfg-open b{transform:rotate(90deg)}',
+      '.cf-dialogo strong.cfg-who{display:inline-block;margin:0 0 2px;padding:2px 10px;border-radius:6px;background:' + C.ink + ';color:#fff!important;font-size:.85em}',
+      '.cf-dialogo strong.cfg-who-maria{background:' + C.teal + '}',
+      '.cf-dialogo strong.cfg-who-yujin{background:#7C3AED}',
+      '@media (prefers-reduced-motion:reduce){.cf-onda i{animation:none}}',
+      '@media (max-width:640px){.cfg-pairs{gap:8px}.cfg-card{font-size:.98em;padding:10px 6px}.cfg-slot{min-width:60px}}'
+    ].join('\n');
+    var s = document.createElement('style');
+    s.id = 'cfg-css';
+    s.textContent = css;
+    document.head.appendChild(s);
+  }
+
+  /* ---------- utilidades ---------- */
+  function mk(tag, cls, kids, attrs) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
+    (kids || []).forEach(function (c) {
+      if (c == null) return;
+      e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    });
+    return e;
+  }
+  function btn(cls, text, fn) {
+    var b = mk('button', cls, [text], { type: 'button' });
+    b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); fn(b, ev); });
+    return b;
+  }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function shuffleNot(a) { // baraja evitando que quede igual al original
+    if (a.length < 2) return a.slice();
+    var s, n = 0;
+    do { s = shuffle(a); n++; } while (s.join('\u0001') === a.join('\u0001') && n < 20);
+    return s;
+  }
+  function pop(el) { el.classList.remove('cfg-pop'); void el.offsetWidth; el.classList.add('cfg-pop'); }
+  function scoreBar(label) {
+    var val = mk('span', '', ['0']);
+    var bar = mk('div', 'cfg-score', [mk('div', '', [label || T.puntaje]), mk('div', '', [val])]);
+    return { el: bar, set: function (t) { val.textContent = t; pop(val); } };
+  }
+
+  /* =========================================================
+     1) OPCIONES — preguntas de selección con explicación
+     datos: {"tipo":"opciones","preguntas":[{"p":"…","o":["…","…"],"c":1,"e":"…"}]}
+     ========================================================= */
+  function juegoOpciones(d) {
+    var root = mk('div', 'cfg');
+    var total = d.preguntas.length, right = 0, answered = 0;
+    var sb = scoreBar();
+    sb.set('0 / ' + total);
+    d.preguntas.forEach(function (q, qi) {
+      var box = mk('div', 'cfg-q', [mk('p', 'cfg-q-t', [(qi + 1) + '. ' + q.p])]);
+      var opts = [];
+      q.o.forEach(function (text, oi) {
+        var b = btn('cfg-opt', text, function () {
+          if (oi === q.c) {
+            b.classList.add('cfg-ok');
+            opts.forEach(function (x) { x.disabled = true; });
+            if (!box.getAttribute('data-miss')) right++;
+            answered++;
+            if (q.e) box.appendChild(mk('div', 'cfg-exp', [mk('b', '', [T.correcto + ' ']), q.e]));
+            sb.set(right + ' / ' + total + (answered === total ? '  ·  ' + T.terminado : ''));
+          } else {
+            b.classList.add('cfg-bad');
+            b.disabled = true;
+            box.setAttribute('data-miss', '1');
+          }
+        });
+        opts.push(b);
+        box.appendChild(b);
+      });
+      root.appendChild(box);
+    });
+    root.appendChild(sb.el);
+    return root;
+  }
+
+  /* =========================================================
+     2) HUECOS — completar espacios con un banco de palabras
+     datos: {"tipo":"huecos","frases":["네, 우리 [엄마]예요.", …],"extra":["아빠", …]}
+     ========================================================= */
+  function juegoHuecos(d) {
+    var root = mk('div', 'cfg', [mk('p', 'cfg-help', [T.tocaPalabra])]);
+    var slots = [], active = null;
+    var words = [];
+    d.frases.forEach(function (f, fi) {
+      var line = mk('div', 'cfg-line', [(fi + 1) + '. ']);
+      var parts = f.split(/\[([^\]]+)\]/);
+      parts.forEach(function (p, pi) {
+        if (pi % 2 === 0) { if (p) line.appendChild(document.createTextNode(p)); return; }
+        var s = btn('cfg-slot', ' ', function () {
+          if (s.classList.contains('cfg-ok')) return;
+          if (s._chip) { clearSlot(s); setActive(s); return; }
+          setActive(s);
+        });
+        s._answer = p;
+        slots.push(s);
+        words.push(p);
+        line.appendChild(s);
+      });
+      root.appendChild(line);
+    });
+    var bank = mk('div', 'cfg-bank');
+    shuffle(words.concat(d.extra || [])).forEach(function (w) {
+      var c = btn('cfg-chip', w, function () {
+        var target = active && !active._chip ? active : firstEmpty();
+        if (!target) return;
+        target.textContent = w;
+        target._chip = c;
+        target.classList.remove('cfg-bad');
+        c.disabled = true;
+        setActive(firstEmpty());
+      });
+      bank.appendChild(c);
+    });
+    root.appendChild(bank);
+    var msg = mk('p', 'cfg-msg');
+    var sb = scoreBar();
+    sb.set('0 / ' + slots.length);
+    root.appendChild(btn('cfg-btn', T.revisar, check));
+    root.appendChild(btn('cfg-btn cfg-sec', T.reintentar, function () {
+      slots.forEach(function (s) { if (!s.classList.contains('cfg-ok')) clearSlot(s); });
+      msg.textContent = '';
+      setActive(firstEmpty());
+    }));
+    root.appendChild(msg);
+    root.appendChild(sb.el);
+    setActive(slots[0]);
+
+    function firstEmpty() { for (var i = 0; i < slots.length; i++) if (!slots[i]._chip) return slots[i]; return null; }
+    function setActive(s) {
+      slots.forEach(function (x) { x.classList.remove('cfg-act'); });
+      active = s;
+      if (s) s.classList.add('cfg-act');
+    }
+    function clearSlot(s) {
+      if (s._chip) s._chip.disabled = false;
+      s._chip = null;
+      s.textContent = ' ';
+      s.classList.remove('cfg-bad');
+    }
+    function check() {
+      var ok = 0;
+      slots.forEach(function (s) {
+        if (!s._chip) return;
+        if (s.textContent === s._answer) { s.classList.add('cfg-ok'); s.classList.remove('cfg-act'); s.disabled = true; ok++; }
+        else s.classList.add('cfg-bad');
+      });
+      var done = slots.filter(function (s) { return s.classList.contains('cfg-ok'); }).length;
+      sb.set(done + ' / ' + slots.length);
+      if (done === slots.length) { msg.className = 'cfg-msg cfg-ok'; msg.textContent = T.terminado; }
+      else { msg.className = 'cfg-msg cfg-bad'; msg.textContent = T.incorrecto; }
+    }
+    return root;
+  }
+
+  /* =========================================================
+     3) PAREJAS — unir cada elemento con su pareja
+     datos: {"tipo":"parejas","pares":[["이름은","[이르믄]"], …]}
+     ========================================================= */
+  function juegoParejas(d) {
+    var root = mk('div', 'cfg', [mk('p', 'cfg-help', [d.ayuda || T.tocaPar])]);
+    var left = mk('div', 'cfg-col'), right = mk('div', 'cfg-col');
+    var selL = null, selR = null, done = 0, total = d.pares.length;
+    var sb = scoreBar();
+    sb.set('0 / ' + total);
+    var L = d.pares.map(function (p, i) { return { t: p[0], i: i }; });
+    var R = d.pares.map(function (p, i) { return { t: p[1], i: i }; });
+    shuffle(L).forEach(function (x) { left.appendChild(card(x, 'L')); });
+    shuffleNot(R).forEach(function (x) { right.appendChild(card(x, 'R')); });
+    root.appendChild(mk('div', 'cfg-pairs', [left, right]));
+    root.appendChild(sb.el);
+
+    function card(x, side) {
+      var c = btn('cfg-card', x.t, function () {
+        if (c.disabled) return;
+        if (side === 'L') { if (selL) selL.classList.remove('cfg-sel'); selL = c; }
+        else { if (selR) selR.classList.remove('cfg-sel'); selR = c; }
+        c.classList.add('cfg-sel');
+        if (selL && selR) {
+          var a = selL, b = selR;
+          selL = selR = null;
+          a.classList.remove('cfg-sel'); b.classList.remove('cfg-sel');
+          if (a._i === b._i) {
+            a.classList.add('cfg-ok'); b.classList.add('cfg-ok');
+            a.disabled = b.disabled = true;
+            done++;
+            sb.set(done + ' / ' + total + (done === total ? '  ·  ' + T.terminado : ''));
+          } else {
+            a.classList.add('cfg-bad'); b.classList.add('cfg-bad');
+            setTimeout(function () { a.classList.remove('cfg-bad'); b.classList.remove('cfg-bad'); }, 600);
+          }
+        }
+      });
+      c._i = x.i;
+      return c;
+    }
+    return root;
+  }
+
+  /* =========================================================
+     4) ORDENAR — armar la oración en orden
+     datos: {"tipo":"ordenar","items":[{"piezas":["네,","엄마도","남미","사람이에요."],"pista":"…"}]}
+     ========================================================= */
+  function juegoOrdenar(d) {
+    var root = mk('div', 'cfg', [mk('p', 'cfg-help', [T.tocaOrden])]);
+    var total = d.items.length, done = 0;
+    var sb = scoreBar();
+    sb.set('0 / ' + total);
+    d.items.forEach(function (it, ii) {
+      var box = mk('div', 'cfg-ord');
+      if (it.pista) box.appendChild(mk('p', 'cfg-hint', [(ii + 1) + '. ' + it.pista]));
+      var ans = mk('div', 'cfg-ans');
+      var pcs = mk('div', 'cfg-pcs');
+      var placed = [];
+      shuffleNot(it.piezas).forEach(function (w) {
+        var c = btn('cfg-chip', w, function () {
+          if (ans.classList.contains('cfg-ok')) return;
+          ans.classList.remove('cfg-bad');
+          c.disabled = true;
+          var a = btn('cfg-chip', w, function () {
+            if (ans.classList.contains('cfg-ok')) return;
+            ans.classList.remove('cfg-bad');
+            ans.removeChild(a);
+            placed.splice(placed.indexOf(a), 1);
+            c.disabled = false;
+          });
+          placed.push(a);
+          ans.appendChild(a);
+          if (placed.length === it.piezas.length) {
+            var got = placed.map(function (x) { return x.textContent; }).join(' ');
+            if (got === it.piezas.join(' ')) {
+              ans.classList.add('cfg-ok');
+              done++;
+              sb.set(done + ' / ' + total + (done === total ? '  ·  ' + T.terminado : ''));
+            } else ans.classList.add('cfg-bad');
+          }
+        });
+        pcs.appendChild(c);
+      });
+      box.appendChild(ans);
+      box.appendChild(pcs);
+      root.appendChild(box);
+    });
+    root.appendChild(sb.el);
+    return root;
+  }
+
+  var JUEGOS = { opciones: juegoOpciones, huecos: juegoHuecos, parejas: juegoParejas, ordenar: juegoOrdenar };
+
+  /* ---------- lectura de datos ---------- */
+  // El editor de GHL parte las líneas largas: se normalizan los espacios antes de leer
+  function parseData(txt) {
+    var raw = String(txt).replace(/^\s*CF-JUEGO\s*/, '')
+      .replace(/[\u201C\u201D\u201E\u2033]/g, '"')
+      .replace(/\s+/g, ' ');
+    return JSON.parse(raw);
+  }
+
+  function mountGame(box, data, keepEl) {
+    var make = JUEGOS[data.tipo];
+    if (!make) { console.warn('[Coreanófilos juegos] tipo desconocido:', data.tipo); return; }
+    var game;
+    try { game = make(data); } catch (e) { console.warn('[Coreanófilos juegos] error al dibujar:', e); return; }
+    var kids = box.children;
+    for (var k = 0; k < kids.length; k++) {
+      var kid = kids[k];
+      if (kid === keepEl) continue;
+      var keep = data.mantener && (kid.textContent || '').indexOf(data.mantener) !== -1;
+      if (!keep) kid.style.display = 'none';
+    }
+    game.setAttribute('data-cfg-game', data.tipo);
+    box.appendChild(game);
+  }
+
+  function buildGames() {
+    // Formato principal: <div class="cf-juego" data-cf='{...}'>
+    var boxes = document.querySelectorAll('.cf-juego[data-cf]');
+    for (var i = 0; i < boxes.length; i++) {
+      var box = boxes[i];
+      if (box.getAttribute('data-cfg-done')) continue;
+      box.setAttribute('data-cfg-done', '1');
+      var data;
+      try { data = parseData(box.getAttribute('data-cf')); }
+      catch (e) { console.warn('[Coreanófilos juegos] datos inválidos:', e); continue; }
+      mountGame(box, data, null);
+    }
+    // Formato anterior (respaldo): párrafo oculto que empieza con CF-JUEGO
+    var ps = document.querySelectorAll('p');
+    for (var j = 0; j < ps.length; j++) {
+      var p = ps[j];
+      if (p.getAttribute('data-cfg-done')) continue;
+      var txt = p.textContent || '';
+      if (txt.replace(/^\s+/, '').indexOf('CF-JUEGO') !== 0) continue;
+      p.setAttribute('data-cfg-done', '1');
+      p.style.display = 'none';
+      var d2;
+      try { d2 = parseData(txt); } catch (e2) { console.warn('[Coreanófilos juegos] datos inválidos:', e2); continue; }
+      if (p.parentElement) mountGame(p.parentElement, d2, p);
+    }
+  }
+
+  /* ---------- bloques ocultables (reemplazan a <details>, que GHL borra) ---------- */
+  function buildToggles() {
+    var els = document.querySelectorAll('.cf-ocultar');
+    Array.prototype.forEach.call(els, function (el) {
+      if (el.getAttribute('data-cfg-done')) return;
+      el.setAttribute('data-cfg-done', '1');
+      var title = el.getAttribute('data-cf-titulo') || 'Ver';
+      var b = btn('cfg-toggle' + (el.getAttribute('data-cf-estilo') === 'suave' ? ' cfg-sec' : ''), title + ' ', function () {
+        var open = el.style.display !== 'none';
+        el.style.display = open ? 'none' : '';
+        b.classList.toggle('cfg-open', !open);
+      });
+      b.appendChild(mk('b', '', ['\u203A']));
+      if (el.style.width) b.style.width = el.style.width; // mismo ancho que la caja
+      el.style.display = 'none';
+      el.insertAdjacentElement('beforebegin', b);
+    });
+  }
+
+  /* ---------- etiquetas de pista, onda de sonido y diálogos ---------- */
+  function buildDecor() {
+    Array.prototype.forEach.call(document.querySelectorAll('.cf-pistas'), function (el) {
+      if (el.getAttribute('data-cfg-done')) return;
+      el.setAttribute('data-cfg-done', '1');
+      var sp = el.querySelectorAll('span');
+      for (var i = 0; i < sp.length; i++) {
+        var t = (sp[i].textContent || '').trim();
+        if (i === 0) sp[i].classList.add('cfg-p-main');
+        else if (/^Con texto$/i.test(t)) sp[i].classList.add('cfg-p-on');
+      }
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.cf-onda'), function (el) {
+      if (el.getAttribute('data-cfg-done')) return;
+      el.setAttribute('data-cfg-done', '1');
+      [14, 26, 38, 22, 32, 16, 28, 40, 20, 30, 12, 24].forEach(function (h, i) {
+        var bar = mk('i');
+        bar.style.height = h + 'px';
+        bar.style.animationDelay = (i * 0.12) + 's';
+        el.appendChild(bar);
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.cf-dialogo p > strong:first-child'), function (el) {
+      if (el.classList.contains('cfg-who')) return;
+      var t = (el.textContent || '').trim();
+      el.classList.add('cfg-who');
+      if (t === '마리아') el.classList.add('cfg-who-maria');
+      else if (t === '유진') el.classList.add('cfg-who-yujin');
+    });
+  }
+
+  /* ---------- botones de velocidad bajo cada audio ---------- */
+  function buildSpeed() {
+    var auds = document.querySelectorAll('audio');
+    Array.prototype.forEach.call(auds, function (a) {
+      if (a.getAttribute('data-cfg-speed')) return;
+      a.setAttribute('data-cfg-speed', '1');
+      var host = a.parentElement && a.parentElement.tagName === 'P' ? a.parentElement : a;
+      var row = mk('div', 'cfg-speed', [mk('small', '', [T.velocidad])]);
+      var bs = [];
+      VELOCIDADES.forEach(function (v) {
+        var b = btn('cfg-sp' + (v === 1 ? ' cfg-on' : ''), v + '×', function () {
+          a.defaultPlaybackRate = v;
+          a.playbackRate = v;
+          a._cfgRate = v;
+          bs.forEach(function (x) { x.classList.remove('cfg-on'); });
+          b.classList.add('cfg-on');
+        });
+        bs.push(b);
+        row.appendChild(b);
+      });
+      host.insertAdjacentElement('afterend', row);
+      a.addEventListener('play', function () { if (this._cfgRate && this.playbackRate !== this._cfgRate) this.playbackRate = this._cfgRate; });
+    });
+  }
+
+  function run() {
+    try { addStyles(); } catch (e) { console.warn(e); }
+    try { buildGames(); } catch (e) { console.warn('[Coreanófilos juegos]', e); }
+    try { buildToggles(); } catch (e) { console.warn('[Coreanófilos juegos] ocultables', e); }
+    try { buildDecor(); } catch (e) { console.warn('[Coreanófilos juegos] decoración', e); }
+    try { buildSpeed(); } catch (e) { console.warn('[Coreanófilos juegos] audio', e); }
+  }
+
+  var timer;
+  var obs = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(run, 300); });
+  function start() {
+    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.0.0');
+    run();
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
