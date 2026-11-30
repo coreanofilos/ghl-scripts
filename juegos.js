@@ -99,9 +99,9 @@
       '.cfg-toggle.cfg-sec{background:#fff;color:' + C.tealDark + ';border:2px dashed #99F6E4}',
       '.cfg-toggle b{font-size:1.2em;transition:transform .2s}',
       '.cfg-toggle.cfg-open b{transform:rotate(90deg)}',
-      '.cf-dialogo strong.cfg-who{display:inline-block;margin:0 0 2px;padding:2px 10px;border-radius:6px;background:' + C.ink + ';color:#fff!important;font-size:.85em}',
-      '.cf-dialogo strong.cfg-who-maria{background:' + C.teal + '}',
-      '.cf-dialogo strong.cfg-who-yujin{background:#7C3AED}',
+      'strong.cfg-who{display:inline-block;margin:0 0 2px;padding:2px 10px;border-radius:6px;background:' + C.ink + ';color:#fff!important;font-size:.85em}',
+      'strong.cfg-who.cfg-who-maria{background:' + C.teal + '}',
+      'strong.cfg-who.cfg-who-yujin{background:#7C3AED}',
       '@media (prefers-reduced-motion:reduce){.cf-onda i{animation:none}}',
       '@media (max-width:640px){.cfg-pairs{gap:8px}.cfg-card{font-size:.98em;padding:10px 6px}.cfg-slot{min-width:60px}}'
     ].join('\n');
@@ -406,53 +406,106 @@
     }
   }
 
+  /* ---------- marcadores: párrafos ocultos que empiezan con CF- ----------
+     (GHL conserva los estilos al mostrar la lección, pero borra clases y data-*) */
+  function markers(prefix) {
+    var out = [], ps = document.querySelectorAll('p');
+    for (var i = 0; i < ps.length; i++) {
+      var t = (ps[i].textContent || '').replace(/^\s+/, '');
+      if (t.indexOf(prefix) === 0 && !ps[i].getAttribute('data-cfg-done')) out.push(ps[i]);
+    }
+    return out;
+  }
+
   /* ---------- bloques ocultables (reemplazan a <details>, que GHL borra) ---------- */
+  function makeToggle(el, title, soft) {
+    var b = btn('cfg-toggle' + (soft ? ' cfg-sec' : ''), title + ' ', function () {
+      var open = el.style.display !== 'none';
+      el.style.display = open ? 'none' : '';
+      b.classList.toggle('cfg-open', !open);
+    });
+    b.appendChild(mk('b', '', ['\u203A']));
+    if (el.style.width) b.style.width = el.style.width; // mismo ancho que la caja
+    el.style.display = 'none';
+    el.insertAdjacentElement('beforebegin', b);
+  }
+
   function buildToggles() {
-    var els = document.querySelectorAll('.cf-ocultar');
-    Array.prototype.forEach.call(els, function (el) {
+    // Marcador: <p style="display:none">CF-OCULTAR Ver la conversación completa</p> dentro de la caja
+    markers('CF-OCULTAR').forEach(function (p) {
+      p.setAttribute('data-cfg-done', '1');
+      p.style.display = 'none';
+      var box = p.parentElement;
+      if (!box || box.getAttribute('data-cfg-done')) return;
+      box.setAttribute('data-cfg-done', '1');
+      var raw = (p.textContent || '').replace(/\s+/g, ' ').trim();
+      var soft = /^CF-OCULTAR-SUAVE/.test(raw);
+      var title = raw.replace(/^CF-OCULTAR(-SUAVE)?\s*/, '') || 'Ver';
+      makeToggle(box, title, soft);
+    });
+    // Respaldo: clase cf-ocultar
+    Array.prototype.forEach.call(document.querySelectorAll('.cf-ocultar'), function (el) {
       if (el.getAttribute('data-cfg-done')) return;
       el.setAttribute('data-cfg-done', '1');
-      var title = el.getAttribute('data-cf-titulo') || 'Ver';
-      var b = btn('cfg-toggle' + (el.getAttribute('data-cf-estilo') === 'suave' ? ' cfg-sec' : ''), title + ' ', function () {
-        var open = el.style.display !== 'none';
-        el.style.display = open ? 'none' : '';
-        b.classList.toggle('cfg-open', !open);
-      });
-      b.appendChild(mk('b', '', ['\u203A']));
-      if (el.style.width) b.style.width = el.style.width; // mismo ancho que la caja
-      el.style.display = 'none';
-      el.insertAdjacentElement('beforebegin', b);
+      makeToggle(el, el.getAttribute('data-cf-titulo') || 'Ver', el.getAttribute('data-cf-estilo') === 'suave');
     });
   }
 
   /* ---------- etiquetas de pista, onda de sonido y diálogos ---------- */
+  function styleSpans(el) {
+    el.classList.add('cf-pistas');
+    var sp = el.querySelectorAll('span');
+    for (var i = 0; i < sp.length; i++) {
+      var t = (sp[i].textContent || '').trim();
+      if (i === 0) sp[i].classList.add('cfg-p-main');
+      else if (/^Con texto$/i.test(t)) sp[i].classList.add('cfg-p-on');
+    }
+  }
+
+  function addWave(after) {
+    var w = mk('div', 'cf-onda');
+    [14, 26, 38, 22, 32, 16, 28, 40, 20, 30, 12, 24].forEach(function (h, i) {
+      var bar = mk('i');
+      bar.style.height = h + 'px';
+      bar.style.animationDelay = (i * 0.12) + 's';
+      w.appendChild(bar);
+    });
+    after.insertAdjacentElement('afterend', w);
+  }
+
+  var NOMBRES = { '민호': '', '마리아': 'cfg-who-maria', '유진': 'cfg-who-yujin' };
+
   function buildDecor() {
-    Array.prototype.forEach.call(document.querySelectorAll('.cf-pistas'), function (el) {
-      if (el.getAttribute('data-cfg-done')) return;
-      el.setAttribute('data-cfg-done', '1');
-      var sp = el.querySelectorAll('span');
-      for (var i = 0; i < sp.length; i++) {
-        var t = (sp[i].textContent || '').trim();
-        if (i === 0) sp[i].classList.add('cfg-p-main');
-        else if (/^Con texto$/i.test(t)) sp[i].classList.add('cfg-p-on');
-      }
+    // Etiquetas de pista: un bloque cuyo primer <span> dice "PISTA N"
+    Array.prototype.forEach.call(document.querySelectorAll('span'), function (sp) {
+      if (!/^PISTA\s*\d+$/i.test((sp.textContent || '').trim())) return;
+      var host = sp.parentElement;
+      if (!host || host.getAttribute('data-cfg-pistas')) return;
+      host.setAttribute('data-cfg-pistas', '1');
+      styleSpans(host);
+    });
+    // Onda de sonido: <p style="display:none">CF-ONDA</p>
+    markers('CF-ONDA').forEach(function (p) {
+      p.setAttribute('data-cfg-done', '1');
+      p.style.display = 'none';
+      addWave(p);
     });
     Array.prototype.forEach.call(document.querySelectorAll('.cf-onda'), function (el) {
-      if (el.getAttribute('data-cfg-done')) return;
+      if (el.getAttribute('data-cfg-done') || el.children.length) return;
       el.setAttribute('data-cfg-done', '1');
-      [14, 26, 38, 22, 32, 16, 28, 40, 20, 30, 12, 24].forEach(function (h, i) {
-        var bar = mk('i');
-        bar.style.height = h + 'px';
-        bar.style.animationDelay = (i * 0.12) + 's';
-        el.appendChild(bar);
-      });
+      var tmp = mk('span'); el.appendChild(tmp); addWave(tmp); el.removeChild(tmp);
+      var made = el.querySelector('.cf-onda'); if (made) { while (made.firstChild) el.appendChild(made.firstChild); el.removeChild(made); }
     });
-    Array.prototype.forEach.call(document.querySelectorAll('.cf-dialogo p > strong:first-child'), function (el) {
-      if (el.classList.contains('cfg-who')) return;
-      var t = (el.textContent || '').trim();
-      el.classList.add('cfg-who');
-      if (t === '마리아') el.classList.add('cfg-who-maria');
-      else if (t === '유진') el.classList.add('cfg-who-yujin');
+    // Personajes en diálogos: <strong>민호</strong> seguido de un salto de línea
+    Array.prototype.forEach.call(document.querySelectorAll('strong'), function (st) {
+      if (st.classList.contains('cfg-who')) return;
+      var t = (st.textContent || '').trim();
+      if (!Object.prototype.hasOwnProperty.call(NOMBRES, t)) return;
+      var next = st.nextSibling;
+      while (next && next.nodeType === 3 && !next.nodeValue.trim()) next = next.nextSibling;
+      if (!next || next.nodeName !== 'BR') return;
+      st.classList.add('cfg-who');
+      if (NOMBRES[t]) st.classList.add(NOMBRES[t]);
     });
   }
 
@@ -492,7 +545,7 @@
   var timer;
   var obs = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(run, 300); });
   function start() {
-    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.0.0');
+    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.0.1');
     run();
     obs.observe(document.body, { childList: true, subtree: true });
   }
