@@ -1,4 +1,4 @@
-/* Coreanófilos — miniaturas de las lecciones (v3.2.0, diseño "A3")
+/* Coreanófilos — miniaturas de las lecciones (v3.3.0, diseño "A3")
    Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
    color e ícono según el tipo de material, etiqueta con el tema de la lección,
    ondas suaves y partículas flotando.
@@ -97,7 +97,8 @@
       '.cf-mini-sm .cf-mini-ic svg{width:3em;height:3em}' +
       '.cf-mini-sm .cf-mini-tema,.cf-mini-sm .cf-mini-tipo,.cf-mini-sm .cf-mini-ses,.cf-mini-sm .cf-mini-ondas{display:none}' +
       '.cf-mini-xs .cf-mini-tema{display:none}' +
-      '@media (prefers-reduced-motion:reduce){.cf-mini-p{animation:none}}';
+      '@media (prefers-reduced-motion:reduce){.cf-mini-p{animation:none}}' +
+      '.cf-item:not([data-cf-type="resumen"]) p.cat-lesson-desc{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important}';
     document.head.appendChild(s);
   }
 
@@ -194,7 +195,7 @@
     mini.style.height = h + 'px';
     mini.style.fontSize = (w / 20) + 'px';
     mini.classList.toggle('cf-mini-sm', w < 120);
-    mini.classList.toggle('cf-mini-xs', w < 150);
+    mini.classList.toggle('cf-mini-xs', w < 130);
   }
 
   var observador = window.ResizeObserver ? new ResizeObserver(function (ents) {
@@ -235,6 +236,21 @@
       if (!img.complete) img.addEventListener('load', function () { if (this.__cfMini) ajustar(this.__cfMini, this); });
       it.setAttribute('data-cf-mini-for', firma);
     }
+    for (var j = 0; j < items.length; j++) {
+      var tt = texto(items[j].querySelector('.cat-lesson-title, .cf-item-title'));
+      if (tt) items[j].style.setProperty('--cf-type', tipoDe(tt).acc, 'important');
+    }
+    igualar();
+  }
+
+  // Misma altura para todos los materiales de la página (menos el "Un vistazo")
+  function igualar() {
+    var its = document.querySelectorAll('.cf-item:not([data-cf-type="resumen"])'), max = 0, i;
+    if (its.length < 2) return;
+    for (i = 0; i < its.length; i++) its[i].style.minHeight = '';
+    for (i = 0; i < its.length; i++) if (its[i].offsetHeight > max) max = its[i].offsetHeight;
+    if (!max) return;
+    for (i = 0; i < its.length; i++) its[i].style.minHeight = max + 'px';
   }
 
   var pend = null;
@@ -247,7 +263,9 @@
     css();
     programar();
     new MutationObserver(programar).observe(document.body, { childList: true, subtree: true });
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.2.0');
+    window.addEventListener('resize', programar);
+    document.addEventListener('click', function () { setTimeout(programar, 350); }, true);
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.3.0');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
