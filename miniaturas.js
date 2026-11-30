@@ -1,6 +1,7 @@
-/* Coreanófilos — miniaturas de las lecciones (v2.0.0)
-   Reemplaza la imagen de cada material de la lista del curso por una miniatura
-   suave (lavanda) con un ícono del tema de la lección y el tipo de material.
+/* Coreanófilos — miniaturas de las lecciones (v3.0.0, diseño "A3")
+   Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
+   color e ícono según el tipo de material, etiqueta con el tema de la lección,
+   ondas suaves y partículas flotando.
    Íconos: Tabler Icons (MIT) — https://tabler.io/icons */
 (function () {
   'use strict';
@@ -37,48 +38,38 @@
     "language": "<path d=\"M9 6.371c0 4.418 -2.239 6.629 -5 6.629\" /> <path d=\"M4 6.371h7\" /> <path d=\"M5 9c0 2.144 2.252 3.908 6 4\" /> <path d=\"M12 20l4 -9l4 9\" /> <path d=\"M19.1 18h-6.2\" /> <path d=\"M6.694 3l.793 .582\" />"
     };
 
-  // Tema de cada lección → ícono (0 = Fundamentos)
+  // Tema de cada lección (0 = Fundamentos): ícono + nombre corto para la etiqueta
   var TEMAS = {
-    0: 'writing',        // Lectura y escritura del coreano
-    1: 'id',             // Presentación personal
-    2: 'run',            // Actividades
-    3: 'map-pin',        // Lugares
-    4: 'cloud-rain',     // Clima y conectores
-    5: 'calendar',       // Números y fechas
-    6: 'shopping-bag',   // Compras
-    7: 'calendar-plus',  // Planes futuros
-    8: 'bus',            // Transporte
-    9: 'moon-stars',     // Sueños y deseos
-    10: 'heartbeat',     // Cuerpo y salud
-    11: 'puzzle',        // Habilidades
-    12: 'mood-smile',    // Apariencias y descripciones
-    13: 'message-circle',// Opiniones
-    14: 'briefcase',     // Trabajo
-    15: 'news',          // Noticias
-    16: 'music',         // Cultura popular
-    17: 'books',         // Gramática avanzada
-    18: 'award'          // Coreano formal y honoríficos
+    0: ['writing', 'Hangul'], 1: ['id', 'Presentación'], 2: ['run', 'Actividades'], 3: ['map-pin', 'Lugares'],
+    4: ['cloud-rain', 'Clima'], 5: ['calendar', 'Números'], 6: ['shopping-bag', 'Compras'], 7: ['calendar-plus', 'Planes'],
+    8: ['bus', 'Transporte'], 9: ['moon-stars', 'Sueños'], 10: ['heartbeat', 'Salud'], 11: ['puzzle', 'Habilidades'],
+    12: ['mood-smile', 'Apariencia'], 13: ['message-circle', 'Opiniones'], 14: ['briefcase', 'Trabajo'], 15: ['news', 'Noticias'],
+    16: ['music', 'Cultura pop'], 17: ['books', 'Gramática'], 18: ['award', 'Coreano formal']
   };
 
   // Tipo de material (por el título). El primero que coincide gana.
+  // a, b = degradado pastel · acc = color del tipo · dk = texto oscuro · pill = texto de la etiqueta
   var TIPOS = [
-    { re: /^Un vistazo a la lecci/i, es: 'Resumen', icon: 'sparkles' },
-    { re: /^Pr[aá]ctica de Escucha/i, es: 'Escucha', icon: 'headphones' },
-    { re: /^Lista de Vocabulario/i, es: 'Vocabulario', icon: 'vocabulary' },
-    { re: /^Material de Clase/i, es: 'Material de clase', icon: 'book' },
-    { re: /^Lectura y Pronunciaci/i, es: 'Lectura', icon: 'language' },
-    { re: /^(Tarea|C[aá]psula)/i, es: 'Cápsula', icon: 'notebook' },
-    { re: /^Repaso/i, es: 'Repaso', icon: 'repeat' },
-    { re: /(Quiz|Conocimiento)/i, es: 'Quiz', icon: 'trophy' }
+    { re: /^Un vistazo a la lecci/i, es: 'Resumen', icon: 'sparkles', a: '#EDE4FF', b: '#FFF1C7', acc: '#6200F3', dk: '#4500AB', pill: '#FFFFFF' },
+    { re: /^Pr[aá]ctica de Escucha/i, es: 'Escucha', icon: 'headphones', a: '#DDF7F1', b: '#E7E3FF', acc: '#14B8A6', dk: '#134E4A', pill: '#FFFFFF' },
+    { re: /^Lista de Vocabulario/i, es: 'Vocabulario', icon: 'vocabulary', a: '#DCFCE7', b: '#EDE7FF', acc: '#22C55E', dk: '#14532D', pill: '#FFFFFF' },
+    { re: /^Material de Clase/i, es: 'Material de clase', icon: 'book', a: '#EDE4FF', b: '#F8F3FF', acc: '#7C3AED', dk: '#4C1D95', pill: '#FFFFFF' },
+    { re: /^Lectura y Pronunciaci/i, es: 'Lectura', icon: 'language', a: '#E0F2FE', b: '#EDE7FF', acc: '#0EA5E9', dk: '#075985', pill: '#FFFFFF' },
+    { re: /^(Tarea|C[aá]psula)/i, es: 'Cápsula', icon: 'notebook', a: '#FCE7F3', b: '#EDE7FF', acc: '#EC4899', dk: '#831843', pill: '#FFFFFF' },
+    { re: /^Repaso/i, es: 'Repaso', icon: 'repeat', a: '#FFEDD5', b: '#F3E8FF', acc: '#F97316', dk: '#7C2D12', pill: '#FFFFFF' },
+    { re: /(Quiz|Conocimiento)/i, es: 'Quiz', icon: 'trophy', a: '#FFF1C7', b: '#FDE7F3', acc: '#F5B400', dk: '#7A5200', pill: '#5B3A00' }
   ];
-  var OTRO = { es: 'Material', icon: 'book' };
+  var OTRO = { es: 'Material', icon: 'book', a: '#EDE4FF', b: '#F8F3FF', acc: '#7C3AED', dk: '#4C1D95', pill: '#FFFFFF' };
+
+  // Partículas: [izquierda %, arriba %, tamaño em, blanca?, retraso s, duración s]
+  var PARTICULAS = [[58, 26, .8, 0, 0, 7], [74, 52, .6, 1, 1.5, 9], [86, 30, .5, 0, 3, 8], [42, 60, .5, 1, 2, 10],
+                    [66, 72, .45, 0, 4, 7.5], [92, 62, .7, 1, .8, 11], [34, 18, .4, 0, 5, 9]];
 
   var RE_LECCION = /^(?:Lecci[oó]n\s*(\d{1,2})\s*[—–-]|(Fundamentos)\b)/i;
 
-  function svg(nombre, tam, grosor) {
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + tam + '" height="' + tam + '" viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="' + grosor + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      (ICONOS[nombre] || ICONOS.book) + '</svg>';
+  function svg(nombre, grosor, color) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="' + grosor +
+      '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS[nombre] || ICONOS.book) + '</svg>';
   }
 
   function css() {
@@ -87,19 +78,30 @@
     s.id = 'cf-mini-css';
     s.textContent =
       '.cf-mini{position:relative;flex:0 0 auto;box-sizing:border-box;width:var(--cf-mini-w,160px);aspect-ratio:16/9;' +
-      'border-radius:12px;background:#F7F3FF;border:1px solid #EBE3FD;overflow:hidden;user-select:none;' +
-      'font-family:"Montserrat",system-ui,sans-serif;color:#6200F3}' +
-      '.cf-mini-ic{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;' +
-      'background:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(98,0,243,.08)}' +
-      '.cf-mini-pie{position:absolute;left:10px;right:10px;bottom:7px;display:flex;justify-content:space-between;align-items:center;' +
-      'gap:6px;font-size:10px;font-weight:700;color:#8B74C9;letter-spacing:.02em;white-space:nowrap}' +
-      '.cf-mini-tipo{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;text-overflow:ellipsis}' +
-      '.cf-mini-tipo svg{flex:0 0 auto}' +
+      'font-size:calc(var(--cf-mini-w,160px) / 20);border-radius:1.4em;overflow:hidden;user-select:none;' +
+      'font-family:"Montserrat",system-ui,sans-serif;box-shadow:0 .6em 1.6em rgba(98,0,243,.10),inset 0 0 0 1px rgba(255,255,255,.7)}' +
+      '.cf-mini *{box-sizing:border-box}' +
+      '.cf-mini-glow{position:absolute;width:12em;height:12em;border-radius:50%;right:-3em;top:-4em}' +
+      '.cf-mini-blob{position:absolute;width:9em;height:9em;border-radius:50%;left:-3em;bottom:-4.5em;background:rgba(255,255,255,.55)}' +
+      '.cf-mini-ondas{position:absolute;left:0;bottom:0;width:100%;height:41%}' +
+      '.cf-mini-p{position:absolute;border-radius:50%;animation:cfMiniFlota ease-in-out infinite}' +
+      '@keyframes cfMiniFlota{0%,100%{transform:translate(0,0);opacity:.35}50%{transform:translate(.4em,-1.1em);opacity:.8}}' +
+      '.cf-mini-ic{position:absolute;left:1.4em;top:1.4em;width:4.8em;height:4.8em;border-radius:50%;background:#fff;' +
+      'display:flex;align-items:center;justify-content:center}' +
+      '.cf-mini-ic svg{width:2.6em;height:2.6em}' +
+      '.cf-mini-tema{position:absolute;right:1em;top:.9em;display:flex;align-items:center;gap:.35em;max-width:55%;padding:.3em .8em;' +
+      'border-radius:999px;background:rgba(255,255,255,.75);font-size:.95em;font-weight:700;white-space:nowrap;overflow:hidden}' +
+      '.cf-mini-tema svg{width:1.15em;height:1.15em;flex:0 0 auto}' +
+      '.cf-mini-tema span{overflow:hidden;text-overflow:ellipsis}' +
+      '.cf-mini-tipo{position:absolute;left:1.2em;bottom:.8em;max-width:72%;padding:.3em .9em;border-radius:999px;' +
+      'font-size:1em;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.cf-mini-ses{position:absolute;right:1.2em;bottom:1em;font-size:1em;font-weight:700;opacity:.7}' +
       '.cf-item[data-cf-type="resumen"] .cf-mini{--cf-mini-w:96px}' +
-      '.cf-item[data-cf-type="resumen"] .cf-mini-ic{width:34px;height:34px;top:50%}' +
-      '.cf-item[data-cf-type="resumen"] .cf-mini-ic svg{width:20px;height:20px}' +
-      '.cf-item[data-cf-type="resumen"] .cf-mini-pie{display:none}' +
-      '@media (max-width:600px){.cf-mini{--cf-mini-w:112px}.cf-mini-ic{width:34px;height:34px}.cf-mini-ic svg{width:20px;height:20px}.cf-mini-ses{display:none}}';
+      '.cf-item[data-cf-type="resumen"] .cf-mini-ic{left:50%;top:50%;transform:translate(-50%,-50%);width:5.6em;height:5.6em}' +
+      '.cf-item[data-cf-type="resumen"] .cf-mini-ic svg{width:3em;height:3em}' +
+      '.cf-item[data-cf-type="resumen"] .cf-mini-tema,.cf-item[data-cf-type="resumen"] .cf-mini-tipo,.cf-item[data-cf-type="resumen"] .cf-mini-ses{display:none}' +
+      '@media (max-width:600px){.cf-mini{--cf-mini-w:120px}.cf-mini-tema{display:none}}' +
+      '@media (prefers-reduced-motion:reduce){.cf-mini-p{animation:none}}';
     document.head.appendChild(s);
   }
 
@@ -118,7 +120,7 @@
     return m ? 'S' + m[1] : '';
   }
 
-  // Encabezados de lección visibles en la página ("Lección 3 — Lugares", "Fundamentos")
+  // Encabezados de lección en la página ("Lección 3 — Lugares", "Fundamentos")
   function encabezados() {
     var out = [], all = document.body.querySelectorAll('h1,h2,h3,h4,p,span,div,a');
     for (var i = 0; i < all.length; i++) {
@@ -146,17 +148,31 @@
     return n;
   }
 
-  function crear(tipo, tema, titulo, ancho) {
+  function crear(t, lec, titulo, ancho) {
+    var tema = (lec !== null && TEMAS[lec]) ? TEMAS[lec] : null;
     var d = document.createElement('div');
     d.className = 'cf-mini';
     d.setAttribute('aria-hidden', 'true');
     if (ancho) d.style.setProperty('--cf-mini-w', ancho + 'px');
+    d.style.background = 'linear-gradient(135deg,' + t.a + ' 0%,' + t.b + ' 100%)';
+    var parts = PARTICULAS.map(function (p) {
+      return '<i class="cf-mini-p" style="left:' + p[0] + '%;top:' + p[1] + '%;width:' + p[2] + 'em;height:' + p[2] + 'em;background:' +
+        (p[3] ? '#FFFFFF' : t.acc) + ';animation-delay:-' + p[4] + 's;animation-duration:' + p[5] + 's"></i>';
+    }).join('');
     var ses = sesionDe(titulo);
     d.innerHTML =
-      '<div class="cf-mini-ic">' + svg(tema, 26, 1.6) + '</div>' +
-      '<div class="cf-mini-pie"><span class="cf-mini-tipo">' + svg(tipo.icon, 12, 2) + '<span></span></span>' +
-      (ses ? '<span class="cf-mini-ses"></span>' : '') + '</div>';
-    d.querySelector('.cf-mini-tipo > span').textContent = tipo.es;
+      '<div class="cf-mini-glow" style="background:radial-gradient(circle,' + t.acc + '33 0%,transparent 70%)"></div>' +
+      '<div class="cf-mini-blob"></div>' +
+      '<svg class="cf-mini-ondas" viewBox="0 0 200 46" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="M0 22 C40 6 80 34 120 18 S180 8 200 16 L200 46 L0 46Z" fill="#fff" opacity=".45"/>' +
+      '<path d="M0 32 C50 18 90 42 140 28 S190 22 200 26 L200 46 L0 46Z" fill="#fff" opacity=".7"/></svg>' +
+      parts +
+      '<div class="cf-mini-ic" style="box-shadow:0 0 0 .4em ' + t.acc + '26,0 .4em 1.2em ' + t.acc + '33">' + svg(t.icon, 1.7, t.acc) + '</div>' +
+      (tema ? '<div class="cf-mini-tema" style="color:' + t.dk + '">' + svg(tema[0], 2, t.dk) + '<span></span></div>' : '') +
+      '<div class="cf-mini-tipo" style="background:' + t.acc + ';color:' + t.pill + '"></div>' +
+      (ses ? '<div class="cf-mini-ses" style="color:' + t.dk + '"></div>' : '');
+    if (tema) d.querySelector('.cf-mini-tema span').textContent = tema[1];
+    d.querySelector('.cf-mini-tipo').textContent = t.es;
     if (ses) d.querySelector('.cf-mini-ses').textContent = ses;
     return d;
   }
@@ -180,9 +196,7 @@
       }
       if (!img && !hecho) continue;
       var ancho = img ? Math.round(img.getBoundingClientRect().width) : 0;
-      var tipo = tipoDe(titulo);
-      var tema = (lec !== null && TEMAS[lec]) ? TEMAS[lec] : tipo.icon;
-      var mini = crear(tipo, tema, titulo, ancho >= 60 ? ancho : 0);
+      var mini = crear(tipoDe(titulo), lec, titulo, ancho >= 60 ? ancho : 0);
       if (hecho) hecho.replaceWith(mini);
       else { img.style.display = 'none'; img.insertAdjacentElement('beforebegin', mini); }
       it.setAttribute('data-cf-mini-for', firma);
@@ -199,7 +213,7 @@
     css();
     programar();
     new MutationObserver(programar).observe(document.body, { childList: true, subtree: true });
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v2.0.0');
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.0.0');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
