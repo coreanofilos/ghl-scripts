@@ -50,6 +50,8 @@
       '.cfg-score{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:' + C.ink + ';color:#fff;border-radius:12px;padding:12px 16px;margin:6px 0 0;font-weight:700}',
       '.cfg-score span{color:#5EEAD4}',
       '.cfg-line{font-family:"Noto Sans KR","Montserrat",sans-serif;font-size:1.1em;line-height:2.4;margin:0 0 6px}',
+      '.cfg-line-dlg{line-height:2.2;margin:0 0 8px}',
+      '.cfg-line-dlg strong.cfg-who{margin-right:4px;vertical-align:middle}',
       '.cfg-slot{display:inline-flex;align-items:center;justify-content:center;min-width:74px;height:36px;line-height:1;vertical-align:middle;margin:0 3px;padding:0 10px;box-sizing:border-box;border:2px dashed #99F6E4;border-radius:8px;background:#fff;font:inherit;font-weight:700;color:' + C.ko + ';cursor:pointer;text-align:center}',
       '.cfg-slot.cfg-act{border-style:solid;border-color:' + C.teal + ';box-shadow:0 0 0 3px rgba(20,184,166,.18)}',
       '.cfg-slot.cfg-ok{border:2px solid ' + C.ok + ';background:' + C.okSoft + ';color:' + C.ok + ';cursor:default}',
@@ -189,9 +191,21 @@
     var root = mk('div', 'cfg', [mk('p', 'cfg-help', [T.tocaPalabra])]);
     var slots = [], active = null;
     var words = [];
+    // Cada frase puede ser texto ("네, 우리 [엄마]예요.") o un objeto con personaje:
+    // {"q":"민호","t":"반갑습니다. 이 사람은 [엄마]예요?"}. Las líneas sin [ ] se muestran completas.
+    var withWho = d.frases.some(function (f) { return f && typeof f === 'object'; });
     d.frases.forEach(function (f, fi) {
-      var line = mk('div', 'cfg-line', [(fi + 1) + '. ']);
-      var parts = f.split(/\[([^\]]+)\]/);
+      var txt = typeof f === 'string' ? f : (f.t || '');
+      var line = mk('div', 'cfg-line' + (withWho ? ' cfg-line-dlg' : ''));
+      if (withWho && f.q) {
+        var who = mk('strong', 'cfg-who', [f.q]);
+        if (NOMBRES[f.q]) who.classList.add(NOMBRES[f.q]);
+        line.appendChild(who);
+        line.appendChild(document.createTextNode(' '));
+      } else if (!withWho) {
+        line.appendChild(document.createTextNode((fi + 1) + '. '));
+      }
+      var parts = txt.split(/\[([^\]]+)\]/);
       parts.forEach(function (p, pi) {
         if (pi % 2 === 0) { if (p) line.appendChild(document.createTextNode(p)); return; }
         var s = btn('cfg-slot', ' ', function () {
@@ -552,7 +566,7 @@
   var timer;
   var obs = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(run, 300); });
   function start() {
-    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.0.2');
+    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.0.3');
     run();
     obs.observe(document.body, { childList: true, subtree: true });
   }
