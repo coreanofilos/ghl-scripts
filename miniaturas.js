@@ -1,4 +1,4 @@
-/* Coreanófilos — miniaturas de las lecciones (v3.4.0, diseño "A3")
+/* Coreanófilos — miniaturas de las lecciones (v3.6.0, diseño "A3")
    Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
    color e ícono según el tipo de material, etiqueta con el tema de la lección,
    ondas suaves y partículas flotando.
@@ -35,6 +35,7 @@
     "notebook": "<path d=\"M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18\" /> <path d=\"M13 8l2 0\" /> <path d=\"M13 12l2 0\" />",
     "repeat": "<path d=\"M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3\" /> <path d=\"M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3\" />",
     "sparkles": "<path d=\"M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6\" />",
+    "route": "<path d=\"M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\" /> <path d=\"M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4\" /> <path d=\"M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5\" />",
     "language": "<path d=\"M9 6.371c0 4.418 -2.239 6.629 -5 6.629\" /> <path d=\"M4 6.371h7\" /> <path d=\"M5 9c0 2.144 2.252 3.908 6 4\" /> <path d=\"M12 20l4 -9l4 9\" /> <path d=\"M19.1 18h-6.2\" /> <path d=\"M6.694 3l.793 .582\" />"
     };
 
@@ -50,7 +51,8 @@
   // Tipo de material (por el título). El primero que coincide gana.
   // a, b = degradado pastel · acc = color del tipo · dk = texto oscuro · pill = texto de la etiqueta
   var TIPOS = [
-    { re: /^Un vistazo a la lecci/i, es: 'Resumen', icon: 'sparkles', a: '#EDE4FF', b: '#FFF1C7', acc: '#6200F3', dk: '#4500AB', pill: '#FFFFFF' },
+    { re: /^¡?\s*Un vistazo a tu recorrido/i, es: 'Tu recorrido', icon: 'route', a: '#EDE4FF', b: '#FFF1C7', acc: '#6200F3', dk: '#4500AB', pill: '#FFFFFF' },
+    { re: /^¡?\s*Un vistazo/i, es: 'Resumen', icon: 'sparkles', a: '#EDE4FF', b: '#FFF1C7', acc: '#6200F3', dk: '#4500AB', pill: '#FFFFFF' },
     { re: /^Pr[aá]ctica de Escucha/i, es: 'Escucha', icon: 'headphones', a: '#DDF7F1', b: '#E7E3FF', acc: '#14B8A6', dk: '#134E4A', pill: '#FFFFFF' },
     { re: /^Lista de Vocabulario/i, es: 'Vocabulario', icon: 'vocabulary', a: '#E0F2FE', b: '#EDE7FF', acc: '#0EA5E9', dk: '#075985', pill: '#FFFFFF' },
     { re: /^Material de Clase/i, es: 'Material de clase', icon: 'book', a: '#EDE4FF', b: '#F8F3FF', acc: '#7C3AED', dk: '#4C1D95', pill: '#FFFFFF' },
@@ -93,8 +95,8 @@
       '.cf-mini-tipo{position:absolute;left:1.2em;bottom:.8em;max-width:72%;padding:.3em .9em;border-radius:999px;' +
       'font-size:1em;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '.cf-mini-ses{position:absolute;right:1.2em;bottom:1em;font-size:1em;font-weight:700;opacity:.7}' +
-            '.cf-mini-sm .cf-mini-ic{left:50%;top:50%;transform:translate(-50%,-50%);width:5.6em;height:5.6em}' +
-      '.cf-mini-sm .cf-mini-ic svg{width:3em;height:3em}' +
+            '.cf-mini-sm .cf-mini-ic{left:50%;top:50%;transform:translate(-50%,-50%);width:6.6em;height:6.6em}' +
+      '.cf-mini-sm .cf-mini-ic svg{width:3.8em;height:3.8em}' +
       '.cf-mini-sm .cf-mini-tema,.cf-mini-sm .cf-mini-tipo,.cf-mini-sm .cf-mini-ses,.cf-mini-sm .cf-mini-ondas{display:none}' +
       '.cf-mini-xs .cf-mini-tema{display:none}' +
       '@media (prefers-reduced-motion:reduce){.cf-mini-p{animation:none}}' +
@@ -119,7 +121,7 @@
 
   // Lección de cada material: 1) su descripción ("Lección N"), 2) el "Un vistazo a la lección N"
   // que va antes en la página, 3) un título "Lección N" del contenido principal.
-  var RE_VISTAZO = /^Un vistazo a (?:la lecci[oó]n\s*(\d{1,2})|(Fundamentos))/i;
+  var RE_VISTAZO = /^¡?\s*Un vistazo a (?:la lecci[oó]n\s*(\d{1,2})|(Fundamentos))/i;
 
   function anclas(items) {
     var out = [];
@@ -204,21 +206,21 @@
 
   function procesar() {
     var items = document.querySelectorAll('.category-list-block, .cf-item');
-    if (!items.length) return;
     var marcas = anclas(items), pagina = leccionPagina();
     var previa = null;   // si un material no dice su lección, usa la del material anterior
     for (var i = 0; i < items.length; i++) {
       try { var l = uno(items[i], marcas, pagina, previa); if (l !== null && l !== undefined) previa = l; }
       catch (e) { console.warn('[Coreanófilos] miniatura:', e); }
     }
+    try { laterales(items); } catch (e) { console.warn('[Coreanófilos] lista lateral:', e); }
     try { colores(items); } catch (e) { console.warn('[Coreanófilos] colores:', e); }
     try { igualar(items); } catch (e) { console.warn('[Coreanófilos] alturas:', e); }
   }
 
-  function uno(it, marcas, pagina, previa) {
+  function uno(it, marcas, pagina, previa, tituloDado) {
     {
-      var tEl = it.querySelector('.cat-lesson-title, .cf-item-title');
-      var titulo = texto(tEl);
+      var tEl = tituloDado ? null : it.querySelector('.cat-lesson-title, .cf-item-title');
+      var titulo = tituloDado || texto(tEl);
       if (!titulo) return;
       var lec = leccionDe(it, marcas, pagina, titulo);
       if (lec === null) lec = previa;
@@ -247,6 +249,41 @@
       if (!img.complete) img.addEventListener('load', function () { if (this.__cfMini) ajustar(this.__cfMini, this); });
       it.setAttribute('data-cf-mini-for', firma);
       return lec;
+    }
+  }
+
+
+  // Lista lateral dentro de una lección ("7.1 Lista de Vocabulario — Sesión 6"…):
+  // busca imágenes pequeñas cuya fila tenga el título de un material conocido.
+  var RE_MATERIAL = /^(?:\d+(?:\.\d+)?\s*)?(?:¡?\s*Un vistazo|Pr[aá]ctica de Escucha|Lista de Vocabulario|Material de Clase|Lectura y Pronunciaci|Tarea|C[aá]psula|Repaso|Quiz|Conocimiento)/i;
+
+  function leccionDeLaPagina() {
+    var raiz = document.getElementById('cp-main-content') || document.body;
+    var m = (raiz.innerText || '').match(/Lecci[oó]n\s*(\d{1,2})\b/i);
+    return m ? parseInt(m[1], 10) : null;
+  }
+
+  function laterales(items) {
+    var imgs = document.querySelectorAll('img'), lec;
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      if (img.__cfMini || img.closest('.cf-mini, .category-list-block, .cf-item')) continue;
+      var w = img.offsetWidth, h = img.offsetHeight;
+      if (w < 40 || w > 260 || !h || w / h < 1.4) continue;   // solo miniaturas horizontales (no avatares)
+      var fila = img.parentElement, titulo = '';
+      for (var k = 0; k < 5 && fila && fila !== document.body; k++) {
+        var t = texto(fila);
+        if (t.length > 120) break;
+        if (RE_MATERIAL.test(t) && fila.querySelectorAll('img').length === 1) {
+          titulo = t.replace(/^\d+(\.\d+)?\s*/, '');
+          break;
+        }
+        fila = fila.parentElement;
+      }
+      if (!titulo) continue;
+      if (lec === undefined) lec = leccionDeLaPagina();
+      fila.__cfImg = img;
+      uno(fila, [], lec, null, titulo);
     }
   }
 
@@ -306,7 +343,7 @@
     new MutationObserver(programar).observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', programar);
     document.addEventListener('click', function () { setTimeout(programar, 350); }, true);
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.4.0');
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.6.0');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
