@@ -28,7 +28,7 @@
     tocaOrden: 'Toca las piezas en el orden correcto. Toca una pieza puesta para quitarla.',
     velocidad: 'Velocidad'
   };
-  var VELOCIDADES = [0.75, 1];
+  var VELOCIDADES = [0.5, 1];
   /* ----------------------------------------------- */
 
   var C = { ink: '#1E1B4B', teal: '#14B8A6', tealDark: '#0F766E', tealSoft: '#CCFBF1', ok: '#15803D', okSoft: '#DCFCE7', bad: '#B91C1C', badSoft: '#FEE2E2', ko: '#312E81' };
@@ -566,7 +566,7 @@
   var timer;
   var obs = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(run, 300); });
   function start() {
-    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.0.3');
+    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.0.4');
     run();
     obs.observe(document.body, { childList: true, subtree: true });
   }
