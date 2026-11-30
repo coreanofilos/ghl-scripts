@@ -476,13 +476,20 @@
   var NOMBRES = { '민호': '', '마리아': 'cfg-who-maria', '유진': 'cfg-who-yujin' };
 
   function buildDecor() {
-    // Etiquetas de pista: un bloque cuyo primer <span> dice "PISTA N"
-    Array.prototype.forEach.call(document.querySelectorAll('span'), function (sp) {
-      if (!/^PISTA\s*\d+$/i.test((sp.textContent || '').trim())) return;
-      var host = sp.parentElement;
-      if (!host || host.getAttribute('data-cfg-pistas')) return;
-      host.setAttribute('data-cfg-pistas', '1');
-      styleSpans(host);
+    // Etiquetas de pista: un bloque que dice "PISTA N Lenta Sin texto" (GHL borra los <span>,
+    // así que se reconstruyen desde el texto)
+    Array.prototype.forEach.call(document.querySelectorAll('div, p'), function (el) {
+      if (el.getAttribute('data-cfg-pistas') || el.querySelector('div, p, audio, table')) return;
+      var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      // Solo la etiqueta en mayúsculas seguida de etiquetas conocidas (no los títulos "Pista 1" de las respuestas)
+      var m = txt.match(/^PISTA\s*(\d+)((?:\s*[·•|]?\s*(?:Sin texto|Con texto|Lenta|Natural|R[aá]pida))*)$/);
+      if (!m) return;
+      var tags = m[2].match(/Sin texto|Con texto|Lenta|Natural|R[aá]pida/g) || [];
+      el.setAttribute('data-cfg-pistas', '1');
+      while (el.firstChild) el.removeChild(el.firstChild);
+      el.appendChild(mk('span', '', ['PISTA ' + m[1]]));
+      tags.forEach(function (t) { el.appendChild(document.createTextNode(' ')); el.appendChild(mk('span', '', [t])); });
+      styleSpans(el);
     });
     // Onda de sonido: <p style="display:none">CF-ONDA</p>
     markers('CF-ONDA').forEach(function (p) {
@@ -545,7 +552,7 @@
   var timer;
   var obs = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(run, 300); });
   function start() {
-    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.0.1');
+    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.0.2');
     run();
     obs.observe(document.body, { childList: true, subtree: true });
   }
