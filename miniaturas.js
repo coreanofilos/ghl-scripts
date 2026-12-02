@@ -1,4 +1,4 @@
-/* Coreanófilos — miniaturas de las lecciones (v3.6.1, diseño "A3")
+/* Coreanófilos — miniaturas de las lecciones (v3.6.2, diseño "A3")
    Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
    color e ícono según el tipo de material, etiqueta con el tema de la lección,
    ondas suaves y partículas flotando.
@@ -204,8 +204,22 @@
     ents.forEach(function (e) { if (e.target.__cfMini) ajustar(e.target.__cfMini, e.target); });
   }) : null;
 
+  // Solo los materiales "de verdad": los bloques que no contienen otros bloques.
+  // GHL también le pone "category-list-block" a cada FILA de lección (Fundamentos, Lección 1…),
+  // y esa fila contiene a sus materiales. Si la procesáramos, la fila y su primer material
+  // se pelearían por la misma imagen con firmas distintas y la miniatura se borraría y
+  // recrearía sin parar (bucle infinito que además bloqueaba al script del portal).
+  function soloMateriales(todos) {
+    var out = [];
+    for (var i = 0; i < todos.length; i++) {
+      if (!todos[i].querySelector('.category-list-block, .cf-item')) out.push(todos[i]);
+    }
+    return out;
+  }
+
   function procesar() {
-    var items = document.querySelectorAll('.category-list-block, .cf-item');
+    var todos = document.querySelectorAll('.category-list-block, .cf-item');
+    var items = soloMateriales(todos);
     var marcas = anclas(items), pagina = leccionPagina();
     var previa = null;   // si un material no dice su lección, usa la del material anterior
     for (var i = 0; i < items.length; i++) {
@@ -214,7 +228,7 @@
     }
     try { laterales(items); } catch (e) { console.warn('[Coreanófilos] lista lateral:', e); }
     try { colores(items); } catch (e) { console.warn('[Coreanófilos] colores:', e); }
-    try { igualar(items); } catch (e) { console.warn('[Coreanófilos] alturas:', e); }
+    try { igualar(todos); } catch (e) { console.warn('[Coreanófilos] alturas:', e); }   // igual que antes
   }
 
   function uno(it, marcas, pagina, previa, tituloDado) {
@@ -359,7 +373,7 @@
     new MutationObserver(programar).observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', programar);
     document.addEventListener('click', function () { setTimeout(programar, 350); }, true);
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.6.1');
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.6.2');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
