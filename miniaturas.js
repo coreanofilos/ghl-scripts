@@ -1,4 +1,4 @@
-/* Coreanófilos — miniaturas de las lecciones (v3.7.1, diseño "A3"; incluye el curso Preparación TOPIK)
+/* Coreanófilos — miniaturas de las lecciones (v4.0.0, diseño "A3"; curso Preparación TOPIK con diseño "C")
    Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
    color e ícono según el tipo de material, etiqueta con el tema de la lección,
    ondas suaves y partículas flotando.
@@ -68,15 +68,25 @@
   // "1. Repaso: …", "1. Simulacro: …", y las lecciones de "Antes de empezar" y del índice.
   var CURSO_TOPIK = 'd4ca0d12-71eb-47d5-9300-d5286bd7bede';
   var TIPOS_TOPIK = [
-    { re: /^Pr[aá]ctica de la semana/i, es: 'Práctica de la semana', icon: 'puzzle', a: '#E0F2FE', b: '#EDE7FF', acc: '#0EA5E9', dk: '#075985', pill: '#FFFFFF' },
-    { re: /^(\d{1,2}\.\s*)?Simulacro/i, es: 'Simulacro', icon: 'trophy', a: '#FFF1C7', b: '#FDE7F3', acc: '#F5B400', dk: '#7A5200', pill: '#5B3A00' },
-    { re: /^\d{1,2}\.\s*Repaso/i, es: 'Repaso', icon: 'repeat', a: '#FFEDD5', b: '#F3E8FF', acc: '#F97316', dk: '#7C2D12', pill: '#FFFFFF' },
-    { re: /^Las \d+ gram[aá]ticas/i, es: 'Índice', icon: 'books', a: '#EDE4FF', b: '#FFF1C7', acc: '#6200F3', dk: '#4500AB', pill: '#FFFFFF' },
-    { re: /^Prueba de nivel/i, es: 'Prueba de nivel', icon: 'award', a: '#FCE7F3', b: '#EDE7FF', acc: '#EC4899', dk: '#831843', pill: '#FFFFFF' },
-    { re: /^(¿?\s*Qu[eé] es el TOPIK|C[oó]mo leer las preguntas|Trucos para el examen)/i, es: 'Antes de empezar', icon: 'route', a: '#DCFCE7', b: '#EDE7FF', acc: '#22C55E', dk: '#14532D', pill: '#FFFFFF' },
-    { re: /^(\d{1,2})\.\s*\S/, es: 'Gramática', icon: 'language', a: '#EDE4FF', b: '#F8F3FF', acc: '#7C3AED', dk: '#4C1D95', pill: '#FFFFFF', gram: true }
+    { re: /^Pr[aá]ctica de la semana/i, es: 'Práctica', icon: 'puzzle', acc: '#0E7490', a: '#E0F2FE', b: '#EDE7FF', dk: '#075985', pill: '#FFFFFF', c: 'prac' },
+    { re: /^(\d{1,3}\.\s*)?Simulacro/i, es: 'Simulacro', icon: 'trophy', acc: '#B45309', a: '#FFF1C7', b: '#FDE7F3', dk: '#7A5200', pill: '#FFFFFF', c: 'sim' },
+    { re: /^(\d{1,3}\.\s*)?Repaso/i, es: 'Repaso', icon: 'repeat', acc: '#C2410C', a: '#FFEDD5', b: '#F3E8FF', dk: '#7C2D12', pill: '#FFFFFF', c: 'rep' },
+    { re: /^Las \d+ gram[aá]ticas/i, es: 'Índice', icon: 'books', acc: '#4500AB', a: '#EDE4FF', b: '#FFF1C7', dk: '#4500AB', pill: '#FFFFFF', c: 'ind' },
+    { re: /^Prueba de nivel/i, es: 'Prueba', icon: 'award', acc: '#BE185D', a: '#FCE7F3', b: '#EDE7FF', dk: '#831843', pill: '#FFFFFF', c: 'ant' },
+    { re: /^(¿?\s*Qu[eé] es el TOPIK|C[oó]mo leer las preguntas|Trucos para el examen)/i, es: 'Antes', icon: 'route', acc: '#15803D', a: '#DCFCE7', b: '#EDE7FF', dk: '#14532D', pill: '#FFFFFF', c: 'ant' },
+    { re: /^(\d{1,3})\.\s*\S/, es: 'Gramática', icon: 'language', acc: '#7B28CD', a: '#EDE4FF', b: '#F8F3FF', dk: '#4C1D95', pill: '#FFFFFF', gram: true, c: 'gram' }
   ];
-  var RE_MATERIAL_TOPIK = /^(?:\d+\s+)?(?:\d{1,2}\.\s*\S|Pr[aá]ctica de la semana|Simulacro|¿?\s*Qu[eé] es el TOPIK|C[oó]mo leer las preguntas|Trucos para el examen|Prueba de nivel|Las \d+ gram[aá]ticas)/i;
+  var RE_MATERIAL_TOPIK = /^(?:\d+\s+)?(?:\d{1,3}\.\s*\S|Pr[aá]ctica de la semana|Repaso|Simulacro|¿?\s*Qu[eé] es el TOPIK|C[oó]mo leer las preguntas|Trucos para el examen|Prueba de nivel|Las \d+ gram[aá]ticas)/i;
+
+  // Significado en español de cada gramática (número global 1–223). Fuente: Sheet "Currículo TOPIK", columna G.
+  var SIGNIFICADOS = ["ser", "no ser", "tener · haber · estar", "esto · eso · aquello / aquí · ahí · allá", "marca de quién o qué se habla", "marca el sujeto (enfoque)", "marca la cosa (objeto)", "también", "en, a (lugar y tiempo)", "en (lugar donde se hace algo)", "de (posesión)", "y, con (entre sustantivos)", "presente (forma educada)", "pasado (forma educada)", "forma formal: afirmar y preguntar", "qué · quién · dónde · cuándo · por qué · cómo · cuántos", "no (antes del verbo)", "no poder (antes del verbo)", "no · no poder (forma larga)", "y · por eso · pero · sin embargo", "números para fechas, dinero y minutos", "números para contar, horas y edad", "palabras para contar cosas y personas", "¿qué hora es? · ¿qué día es?", "y (une acciones o hechos)", "pero", "porque, por eso", "porque (+ pedido o sugerencia)", "querer (yo · otra persona)", "tener la intención de", "futuro: voy a…", "decidir, quedar en", "poder · no poder", "saber · no saber hacer algo", "tener que", "poder, tener permiso", "por favor, haga…", "no haga…", "hágame el favor de…", "no se debe…", "¿hacemos…? · ¿qué tal si…?", "hagamos…", "lo haré (promesa)", "¿quieres…?", "a (una persona)", "de (una persona)", "en, por (medio · dirección)", "desde ~ hasta", "más que", "solo", "solo, nada más que (+ negativo)", "o · ¡tanto como!", "antes de", "después de", "después de terminar", "cuando · mientras", "estar haciendo", "probar, intentar", "haber hecho · nunca haber hecho", "hace ~ que", "ir · venir a (hacer algo)", "para (con una intención)", "si · cuando", "y luego (secuencia)", "que… (verbo, presente)", "que… (verbo, pasado)", "describe un sustantivo", "que… (futuro)", "irregular ㅂ", "irregular ㄷ", "irregular 르", "irregulares ㄹ · ㅅ · ㅎ", "o (entre dos acciones)", "pero · da el contexto", "mientras (a la vez)", "estaba haciendo… y (algo cambia)", "parece que", "suposición · intención", "volverse (con adjetivos)", "llegar a, terminar por", "¡qué…! (sorpresa)", "¿verdad?", "es que… (respuesta suave)", "convierte un verbo en sustantivo", "respeto hacia quien hace la acción", "comer · dormir · estar (con respeto)", "a · sujeto (con respeto)", "hacer algo por alguien mayor", "porque · por (causa)", "estado (algo quedó así)", "aunque", "como · cada · alrededor de", "habla informal (반말)", "¡ah, así que…! (descubrir)", "ya sabes que…", "es que… (explicar el motivo)", "vi que… (contar lo que observé)", "pero si… (contradecir con suavidad)", "creo que… (suposición)", "¡cómo que…! (sorpresa)", "¡qué va! (rechazar un elogio)", "debí haber…", "tenía que haber…", "ojalá…", "dice que… (afirmación)", "pregunta si… (pregunta)", "propone que… (sugerencia)", "dice que haga… (orden)", "dice que es…", "dice que… (forma corta)", "¿es cierto que…? (he oído que)", "¿cómo que…? (repetir para confirmar)", "por estar haciendo… (no pude)", "por culpa de… (algo inesperado)", "gracias a…", "por culpa de…", "quizás porque…", "como…, al ver que…", "porque (escrito formal)", "por el alboroto de…", "en cuanto…", "tan pronto como…", "mientras (en ese rato)", "después de… (y entonces)", "tal como estaba, sin…", "para (objetivo)", "para que · hasta que", "de modo que", "con el fin de (formal)", "aprovechando para… (dos fines)", "si quieres…, necesitas…", "solo si…", "si… (entonces haz…)", "si sigues… (pasará algo malo)", "si… (hipótesis)", "si hubiera… (pasado irreal)", "mientras… (condición)", "aunque (a pesar de)", "aunque (incluso si)", "aunque (aun en el caso de)", "por más que… (no sirve)", "en cambio, por otro lado", "en lugar de · a cambio de", "además de", "no solo… sino también", "cuanto más… más", "al hacer… me di cuenta", "si sigues haciendo…", "después de hacer… descubrí", "hice… y entonces (resultado)", "antes… y ahora (cambio)", "noté que… (y lo comento)", "ya que yo… (intención)", "seguramente… (preocupación)", "por miedo a que…", "ya que estoy…, aprovecho", "hasta el punto de", "tanto como · ya que", "como si · tal como", "estoy pensando en…", "parece que… (por lo que veo)", "parece que… (por las señales)", "parece que… (escrito)", "se ve…", "es obvio que…", "no es posible que…", "creía que… · no sabía que…", "casi…", "vale la pena", "fingir", "no hay más remedio que", "tiende a ser, más bien", "es natural que", "siempre pasa que", "solo…, nada más", "viene a ser", "al punto de no poder…", "puede pasar que…", "terminar por completo", "dejar hecho", "solía…", "es fácil que… (algo malo)", "suele pasar que… (algo malo)", "solo hace falta…", "estar en medio de", "ir · venir haciendo (proceso)", "voz pasiva", "voz pasiva (llegar a ser)", "voz causativa", "hacer que · dejar que", "hacer que (formal)", "ni siquiera", "hasta (lo último que quedaba)", "incluso, hasta", "precisamente, justamente", "aunque sea · al menos", "aunque sea poco", "tanto como", "según · tal como", "para ser…, considerando que es", "como (en calidad de)", "con (por medio de)", "en, sobre (añadir)", "cualquier · sea… o…", "ni hablar de…, lejos de", "solo", "a (dirigirse a una persona)", "y (enumerar)", "forma escrita (periódico, ensayo)", "sustantivo escrito", "y, mientras (escrito)", "pero (escrito)", "sobre, acerca de", "por (quien hace la acción)", "según, de acuerdo con", "debido a", "a través de", "para (en beneficio de)", "en comparación con", "es necesario para · ayuda a", "se debe a que", "es necesario", "es que…, lo que pasa es que"];
+  // Semana y nivel a partir del número global: TOPIK I = semanas 1–23 (gramáticas 1–92),
+  // TOPIK II = semanas 26–58 (gramáticas 93–223; la semana 58 tiene 3).
+  function semanaDe(n) {
+    if (n <= 92) return { s: Math.ceil(n / 4), nivel: 'TOPIK I' };
+    if (n <= 220) return { s: 26 + Math.floor((n - 93) / 4), nivel: 'TOPIK II' };
+    return { s: 58, nivel: 'TOPIK II' };
+  }
   function esTopik() { return location.href.indexOf(CURSO_TOPIK) !== -1; }
 
   // Partículas: [izquierda %, arriba %, tamaño em, blanca?, retraso s, duración s]
@@ -116,6 +126,17 @@
       '.cf-mini-sm .cf-mini-tema,.cf-mini-sm .cf-mini-tipo,.cf-mini-sm .cf-mini-ses,.cf-mini-sm .cf-mini-ondas{display:none}' +
       '.cf-mini-xs .cf-mini-tema{display:none}' +
       '@media (prefers-reduced-motion:reduce){.cf-mini-p{animation:none}}' +
+      '.cf-tc{display:flex;background:#fff;box-shadow:0 .5em 1.4em rgba(42,23,71,.08),inset 0 0 0 1px #E6E0EE}' +
+      '.cf-tc-lado{flex:0 0 22%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15em;color:#fff}' +
+      '.cf-tc-lado b{font-family:"Montserrat",sans-serif;font-weight:700;line-height:1;letter-spacing:-.02em}' +
+      '.cf-tc-lado span{font-size:.62em;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.85}' +
+      '.cf-tc-lado svg{width:2.4em;height:2.4em}' +
+      '.cf-tc-cuerpo{flex:1;min-width:0;padding:0 .9em 0 1em;display:flex;flex-direction:column;justify-content:center;overflow:hidden}' +
+      '.cf-tc-top{font-size:.7em;font-weight:600;color:#8B7FA3;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:.35em}' +
+      '.cf-tc-g{font-family:"Noto Sans KR","Montserrat",sans-serif;font-weight:700;color:#2A1747;line-height:1.12;letter-spacing:-.01em}' +
+      '.cf-tc-g div{white-space:nowrap;width:max-content;max-width:none}' +
+      '.cf-tc-es{font-size:.95em;color:#5A4D70;margin-top:.35em;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+      '.cf-mini-sm.cf-tc .cf-tc-lado{flex:1 1 100%}.cf-mini-sm.cf-tc .cf-tc-cuerpo{display:none}.cf-mini-sm.cf-tc .cf-tc-lado span{display:none}' +
       '.cf-item:not([data-cf-type="resumen"]) p.cat-lesson-desc{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important}';
     document.head.appendChild(s);
   }
@@ -172,7 +193,93 @@
     return n !== null ? n : pagina;
   }
 
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+
+  // Curso TOPIK · diseño C: franja de color con el número (o un ícono) + gramática grande + significado
+  function crearTopik(t, titulo) {
+    var d = el('div', 'cf-mini cf-tc');
+    d.setAttribute('aria-hidden', 'true');
+    d.__cfTopik = true;
+    var lado = el('div', 'cf-tc-lado'), cuerpo = el('div', 'cf-tc-cuerpo');
+    lado.style.background = t.acc;
+    var top = '', grande = titulo, es = '';
+    if (t.gram) {
+      var mg = titulo.match(/^(\d{1,3})\.\s*(.+)$/);
+      var n = mg ? parseInt(mg[1], 10) : 0;
+      grande = limpiar(mg ? mg[2] : titulo);
+      var b = el('b', '', mg ? mg[1] : '');
+      lado.appendChild(b); lado.appendChild(el('span', '', 'Gram.'));
+      if (n >= 1 && n <= SIGNIFICADOS.length) { var sw = semanaDe(n); top = 'Semana ' + sw.s + ' · ' + sw.nivel; es = SIGNIFICADOS[n - 1]; }
+      d.__cfDigitos = mg ? mg[1].length : 1;
+    } else {
+      lado.innerHTML = svg(t.icon, 2, '#FFFFFF');
+      lado.appendChild(el('span', '', t.es));
+      if (t.c === 'prac') { top = 'Repaso de la semana'; grande = '20 palabras · 15 preguntas'; es = 'lectura guiada · escucha'; }
+      else if (t.c === 'rep') { top = 'Repaso'; grande = titulo.replace(/^\d{1,3}\.\s*/, '').replace(/^Repaso:\s*/i, ''); es = 'sin gramática nueva'; }
+      else if (t.c === 'sim') { top = 'Simulacro'; grande = titulo.replace(/^\d{1,3}\.\s*/, '').replace(/^Simulacro:?\s*/i, '') || 'Examen completo'; es = 'con tiempo, como el día del examen'; }
+      else if (t.c === 'ind') { top = 'Índice'; grande = 'Las 223 gramáticas'; es = 'busca y filtra por nivel'; }
+      else { top = 'Antes de empezar'; }
+    }
+    if (top) cuerpo.appendChild(el('div', 'cf-tc-top', top));
+    var g = el('div', 'cf-tc-g');
+    g.appendChild(el('div', '', grande));
+    cuerpo.appendChild(g);
+    if (es) cuerpo.appendChild(el('div', 'cf-tc-es', es));
+    d.appendChild(lado); d.appendChild(cuerpo);
+    d.__cfGrande = grande;
+    return d;
+  }
+
+  // En la miniatura va solo la gramática: sin la etiqueta en español antes de ":" ni las aclaraciones en español entre paréntesis
+  // ("Contadores: 개 · 명…" → "개 · 명…", "은/는 (etiqueta protagonista)" → "은/는"); el significado ya va abajo.
+  function limpiar(g) {
+    var m = g.match(/^[^:]*[A-Za-zÁÉÍÓÚáéíóúñ][^:]*:\s*(.*[가-힣ㄱ-ㆎ].*)$/);
+    if (m) g = m[1];
+    var p = g.match(/^[^(가-힣]*\(([^)]*[가-힣][^)]*)\)$/);   // "Números nativos (하나, 둘, 셋…)" → "하나, 둘, 셋…"
+    if (p) return p[1];
+    var sin = g.replace(/\s*\([^)]*[A-Za-zÁÉÍÓÚáéíóúñ][^)]*\)/g, '').trim();
+    return /[가-힣ㄱ-ㆎ]/.test(sin) ? sin : g;
+  }
+
+  // La gramática con la letra más grande que quepa; si no cabe en una línea, se parte en dos (en " / " o en el "·" del medio)
+  function partir(txt) {
+    var i = txt.indexOf(' / ');
+    if (i > 0) return [txt.slice(0, i), txt.slice(i + 3)];
+    var p = txt.split(' · ');
+    if (p.length >= 2) { var m = Math.ceil(p.length / 2); return [p.slice(0, m).join(' · '), p.slice(m).join(' · ')]; }
+    var sp = txt.split(' ');
+    if (sp.length > 1) { var k = Math.ceil(sp.length / 2); return [sp.slice(0, k).join(' '), sp.slice(k).join(' ')]; }
+    return [txt];
+  }
+  function ajustarTopik(mini) {
+    var lado = mini.querySelector('.cf-tc-lado b');
+    if (lado) lado.style.fontSize = (mini.__cfDigitos >= 3 ? 1.75 : mini.__cfDigitos === 2 ? 2.2 : 2.6) + 'em';
+    if (mini.classList.contains('cf-mini-sm')) { if (lado) lado.style.fontSize = (mini.__cfDigitos >= 3 ? 1.9 : 2.6) + 'em'; return; }
+    var cuerpo = mini.querySelector('.cf-tc-cuerpo'), g = mini.querySelector('.cf-tc-g');
+    if (!cuerpo || !g) return;
+    var cs = window.getComputedStyle(cuerpo);
+    var ancho = cuerpo.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var alto = mini.clientHeight * 0.5;
+    function prueba(lineas, max, min) {
+      g.innerHTML = '';
+      lineas.forEach(function (l) { g.appendChild(el('div', '', l)); });
+      for (var f = max; f >= min; f -= 0.1) {
+        g.style.fontSize = f.toFixed(2) + 'em';
+        var w = 0;
+        for (var i = 0; i < g.children.length; i++) w = Math.max(w, g.children[i].scrollWidth);
+        if (w <= ancho && g.offsetHeight <= alto) return true;
+      }
+      return false;
+    }
+    if (ancho <= 0) return;
+    if (prueba([mini.__cfGrande], 3, 1.7)) return;
+    var dos = partir(mini.__cfGrande);
+    if (dos.length > 1 && prueba(dos, 2.2, 1)) return;
+    prueba([mini.__cfGrande], 1.7, 0.9);
+  }
+
   function crear(t, lec, titulo) {
+    if (esTopik()) return crearTopik(t, titulo);
     var tema = (lec !== null && TEMAS[lec]) ? TEMAS[lec] : null;
     var pillTxt = t.es;
     if (esTopik()) {
@@ -224,6 +331,7 @@
     mini.style.fontSize = (w / 20) + 'px';
     mini.classList.toggle('cf-mini-sm', w < 120);
     mini.classList.toggle('cf-mini-xs', w < 130);
+    if (mini.__cfTopik) ajustarTopik(mini);
   }
 
   var observador = window.ResizeObserver ? new ResizeObserver(function (ents) {
@@ -235,16 +343,18 @@
   // y esa fila contiene a sus materiales. Si la procesáramos, la fila y su primer material
   // se pelearían por la misma imagen con firmas distintas y la miniatura se borraría y
   // recrearía sin parar (bucle infinito que además bloqueaba al script del portal).
+  // En TOPIK cada lección es su propio material: la página del curso agrupa las lecciones de un módulo en un solo bloque
+  function SEL_MATERIAL() { return esTopik() ? '.category-list-block, .cf-item, .category-item-container' : '.category-list-block, .cf-item'; }
   function soloMateriales(todos) {
     var out = [];
     for (var i = 0; i < todos.length; i++) {
-      if (!todos[i].querySelector('.category-list-block, .cf-item')) out.push(todos[i]);
+      if (!todos[i].querySelector(SEL_MATERIAL())) out.push(todos[i]);
     }
     return out;
   }
 
   function procesar() {
-    var todos = document.querySelectorAll('.category-list-block, .cf-item');
+    var todos = document.querySelectorAll(SEL_MATERIAL());
     var items = soloMateriales(todos);
     var marcas = anclas(items), pagina = leccionPagina();
     var previa = null;   // si un material no dice su lección, usa la del material anterior
@@ -254,7 +364,7 @@
     }
     try { laterales(items); } catch (e) { console.warn('[Coreanófilos] lista lateral:', e); }
     try { colores(items); } catch (e) { console.warn('[Coreanófilos] colores:', e); }
-    try { igualar(todos); } catch (e) { console.warn('[Coreanófilos] alturas:', e); }   // igual que antes
+    if (!esTopik()) try { igualar(todos); } catch (e) { console.warn('[Coreanófilos] alturas:', e); }   // igual que antes
   }
 
   function uno(it, marcas, pagina, previa, tituloDado) {
@@ -414,7 +524,7 @@
     new MutationObserver(programar).observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', programar);
     document.addEventListener('click', function () { setTimeout(programar, 350); }, true);
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.7.1');
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v4.0.0');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
