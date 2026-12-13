@@ -1,4 +1,4 @@
-/* Coreanófilos — miniaturas de las lecciones (v4.0.0, diseño "A3"; curso Preparación TOPIK con diseño "C")
+/* Coreanófilos — miniaturas de las lecciones (v4.1.0, diseño "A3"; curso Preparación TOPIK con diseño "C")
    Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
    color e ícono según el tipo de material, etiqueta con el tema de la lección,
    ondas suaves y partículas flotando.
@@ -136,8 +136,13 @@
       '.cf-tc-g{font-family:"Noto Sans KR","Montserrat",sans-serif;font-weight:700;color:#2A1747;line-height:1.12;letter-spacing:-.01em}' +
       '.cf-tc-g div{white-space:nowrap;width:max-content;max-width:none}' +
       '.cf-tc-es{font-size:.95em;color:#5A4D70;margin-top:.35em;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
-      '.cf-mini-sm.cf-tc .cf-tc-lado{flex:1 1 100%}.cf-mini-sm.cf-tc .cf-tc-cuerpo{display:none}.cf-mini-sm.cf-tc .cf-tc-lado span{display:none}' +
-      '.cf-item:not([data-cf-type="resumen"]) p.cat-lesson-desc{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important}';
+      '.cf-mini-sm.cf-tc .cf-tc-lado{flex:1 1 100%}.cf-mini-sm.cf-tc .cf-tc-cuerpo{display:none}.cf-mini-sm.cf-tc .cf-tc-lado span{font-size:1em}.cf-mini-sm.cf-tc .cf-tc-lado svg{width:3.4em;height:3.4em}' +
+      '.cf-item:not([data-cf-type="resumen"]) p.cat-lesson-desc{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important}' +
+      // El desenfoque de fondo hace lento el desplazamiento: las páginas de lección se ven igual sin él
+      '[style*="backdrop-filter"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}' +
+      '.cf-topik .category-item-container .cat-lesson-title{font-size:22px!important;font-weight:700!important;color:#2A1747!important;line-height:1.3!important;letter-spacing:-.01em}' +
+      '.cf-topik .category-item-container .category-item-content{align-self:center}' +
+      '.cf-topik [id^="posts-title-"]{font-weight:600!important;color:#2A1747!important}';
     document.head.appendChild(s);
   }
 
@@ -251,31 +256,39 @@
     if (sp.length > 1) { var k = Math.ceil(sp.length / 2); return [sp.slice(0, k).join(' '), sp.slice(k).join(' ')]; }
     return [txt];
   }
-  function ajustarTopik(mini) {
+  // Medida del texto con canvas: no fuerza reflujos de la página (antes se medía el DOM decenas de veces por miniatura)
+  var lienzo = null;
+  function anchoTexto(txt) {
+    if (!lienzo) { lienzo = document.createElement('canvas').getContext('2d'); lienzo.font = '700 100px "Noto Sans KR","Montserrat",sans-serif'; }
+    return lienzo.measureText(txt).width;   // ancho con letra de 100px
+  }
+  function ajustarTopik(mini, w, h) {
+    var digitos = mini.__cfDigitos || 1;
     var lado = mini.querySelector('.cf-tc-lado b');
-    if (lado) lado.style.fontSize = (mini.__cfDigitos >= 3 ? 1.75 : mini.__cfDigitos === 2 ? 2.2 : 2.6) + 'em';
-    if (mini.classList.contains('cf-mini-sm')) { if (lado) lado.style.fontSize = (mini.__cfDigitos >= 3 ? 1.9 : 2.6) + 'em'; return; }
-    var cuerpo = mini.querySelector('.cf-tc-cuerpo'), g = mini.querySelector('.cf-tc-g');
-    if (!cuerpo || !g) return;
-    var cs = window.getComputedStyle(cuerpo);
-    var ancho = cuerpo.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    var alto = mini.clientHeight * 0.5;
+    var sm = mini.classList.contains('cf-mini-sm');
+    if (lado) lado.style.fontSize = (sm ? (digitos >= 3 ? 2.8 : 3.6) : (digitos >= 3 ? 1.75 : digitos === 2 ? 2.2 : 2.6)) + 'em';
+    if (sm) return;
+    var g = mini.querySelector('.cf-tc-g');
+    if (!g) return;
+    var em = w / 20;                         // tamaño de letra de la miniatura en px
+    var ancho = (w * 0.78 - em * 1.9) * 0.94; // cuerpo menos márgenes, con un poco de holgura
+    var alto = h * 0.5;
     function prueba(lineas, max, min) {
+      var mayor = 0;
+      for (var i = 0; i < lineas.length; i++) mayor = Math.max(mayor, anchoTexto(lineas[i]));
+      if (!mayor) return false;
+      var px = Math.min(max * em, ancho * 100 / mayor, alto / (lineas.length * 1.12));
+      if (px < min * em) return false;
       g.innerHTML = '';
       lineas.forEach(function (l) { g.appendChild(el('div', '', l)); });
-      for (var f = max; f >= min; f -= 0.1) {
-        g.style.fontSize = f.toFixed(2) + 'em';
-        var w = 0;
-        for (var i = 0; i < g.children.length; i++) w = Math.max(w, g.children[i].scrollWidth);
-        if (w <= ancho && g.offsetHeight <= alto) return true;
-      }
-      return false;
+      g.style.fontSize = (px / em).toFixed(2) + 'em';
+      return true;
     }
     if (ancho <= 0) return;
     if (prueba([mini.__cfGrande], 3, 1.7)) return;
     var dos = partir(mini.__cfGrande);
     if (dos.length > 1 && prueba(dos, 2.2, 1)) return;
-    prueba([mini.__cfGrande], 1.7, 0.9);
+    g.innerHTML = ''; g.appendChild(el('div', '', mini.__cfGrande)); g.style.fontSize = '0.9em';
   }
 
   function crear(t, lec, titulo) {
@@ -328,10 +341,12 @@
     mini.style.top = img.offsetTop + 'px';
     mini.style.width = w + 'px';
     mini.style.height = h + 'px';
+    if (mini.__cfW === w && mini.__cfH === h) return;   // mismo tamaño: nada que recalcular
+    mini.__cfW = w; mini.__cfH = h;
     mini.style.fontSize = (w / 20) + 'px';
-    mini.classList.toggle('cf-mini-sm', w < 120);
+    mini.classList.toggle('cf-mini-sm', w < (mini.__cfTopik ? 170 : 120));   // TOPIK: en listas pequeñas, solo la franja con el número
     mini.classList.toggle('cf-mini-xs', w < 130);
-    if (mini.__cfTopik) ajustarTopik(mini);
+    if (mini.__cfTopik) ajustarTopik(mini, w, h);
   }
 
   var observador = window.ResizeObserver ? new ResizeObserver(function (ents) {
@@ -428,6 +443,22 @@
     return t;
   }
 
+  // TOPIK: el título real de la fila es el elemento cuyo texto empieza como una lección (sin el número de fila)
+  var RE_TITULO_TOPIK = /^(?:\d{1,3}\.\s*\S|Pr[aá]ctica de la semana|Repaso|Simulacro|¿?\s*Qu[eé] es el TOPIK|C[oó]mo leer las preguntas|Trucos para el examen|Prueba de nivel|Las \d+ gram[aá]ticas)/i;
+  function tituloFila(fila, tt) {
+    var todos = fila.querySelectorAll('*');
+    for (var i = 0; i < todos.length; i++) {
+      if (todos[i].closest('.cf-mini')) continue;
+      var x = texto(todos[i]);
+      if (x && x.length < 100 && RE_TITULO_TOPIK.test(x) && !todos[i].querySelector('img')) {
+        var hijo = false;
+        for (var k = 0; k < todos[i].children.length; k++) if (RE_TITULO_TOPIK.test(texto(todos[i].children[k]))) { hijo = true; break; }
+        if (!hijo) return x;
+      }
+    }
+    return tt;
+  }
+
   function laterales(items) {
     var imgs = document.querySelectorAll('img'), lec;
     for (var i = 0; i < imgs.length; i++) {
@@ -441,7 +472,7 @@
         if (t.length > 120) break;
         var tt = esTopik() ? sinIndice(fila, t) : t;
         if ((esTopik() ? RE_MATERIAL_TOPIK : RE_MATERIAL).test(tt) && fila.querySelectorAll('img').length === 1) {
-          titulo = esTopik() ? tt : t.replace(/^\d+(\.\d+)?\s*/, '');
+          titulo = esTopik() ? tituloFila(fila, tt) : t.replace(/^\d+(\.\d+)?\s*/, '');
           break;
         }
         fila = fila.parentElement;
@@ -515,16 +546,27 @@
   var pend = null;
   function programar() {
     if (pend) return;
-    pend = setTimeout(function () { pend = null; try { procesar(); } catch (e) { console.warn('[Coreanófilos] miniaturas:', e); } }, 150);
+    pend = setTimeout(function () { pend = null; try { procesar(); } catch (e) { console.warn('[Coreanófilos] miniaturas:', e); } }, 250);
   }
 
   function iniciar() {
     css();
+    var marcar = function () { document.documentElement.classList.toggle('cf-topik', esTopik()); };
+    marcar(); setInterval(marcar, 1000);   // GHL cambia de página sin recargar
     programar();
-    new MutationObserver(programar).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var t = ms[i].target;
+        if (t.nodeType !== 1 || !t.closest('.cf-mini')) {
+          var solo = true, n = ms[i].addedNodes;
+          for (var k = 0; k < n.length; k++) if (!(n[k].classList && n[k].classList.contains('cf-mini'))) { solo = false; break; }
+          if (!solo || !n.length) { programar(); return; }
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', programar);
     document.addEventListener('click', function () { setTimeout(programar, 350); }, true);
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v4.0.0');
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v4.1.0');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
