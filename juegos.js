@@ -1,7 +1,7 @@
 /* =========================================================
    Coreanófilos — Mini juegos para las páginas del curso (GHL)
    Archivo alojado en GitHub (coreanofilos/ghl-scripts) y cargado por jsDelivr.
-   Tipos de juego: opciones · huecos · parejas · ordenar
+   Tipos de juego: opciones · huecos · parejas · ordenar · escribe (Inténtalo tú)
    Extras: velocidad de audio · bloques ocultables · etiquetas de pista ·
            onda de sonido · etiquetas de personaje en diálogos
    Cómo se marca el contenido en la lección (GHL conserva clases y data-*):
@@ -26,7 +26,11 @@
     tocaPalabra: 'Toca un espacio y luego una palabra. Toca una palabra puesta para quitarla.',
     tocaPar: 'Toca una palabra a la izquierda y luego cómo suena a la derecha.',
     tocaOrden: 'Toca las piezas en el orden correcto. Toca una pieza puesta para quitarla.',
-    velocidad: 'Velocidad'
+    velocidad: 'Velocidad',
+    escribe: 'Escribe la respuesta con tu teclado y presiona Enter o «Revisar».',
+    escribeVacio: 'Escribe tu respuesta primero.',
+    verRespuesta: 'Ver respuesta',
+    respuesta: 'Respuesta:'
   };
   var VELOCIDADES = [0.75, 1];
   /* ----------------------------------------------- */
@@ -105,7 +109,42 @@
       'strong.cfg-who.cfg-who-maria{background:' + C.teal + '}',
       'strong.cfg-who.cfg-who-yujin{background:#7C3AED}',
       '@media (prefers-reduced-motion:reduce){.cf-onda i{animation:none}}',
-      '@media (max-width:640px){.cfg-pairs{gap:8px}.cfg-card{font-size:.98em;padding:10px 6px}.cfg-slot{min-width:60px}}'
+      '@media (max-width:640px){.cfg-pairs{gap:8px}.cfg-card{font-size:.98em;padding:10px 6px}.cfg-slot{min-width:60px}}',
+      /* ESCRIBE (Inténtalo tú) */
+      '.cfg-esc-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:#fff;border:1px solid #E0E7FF;border-radius:12px;padding:10px 14px;margin:0 0 10px}',
+      '.cfg-esc-row.cfg-ok{border-color:' + C.ok + ';background:' + C.okSoft + '}',
+      '.cfg-esc-row.cfg-bad{animation:cfgShake .3s}',
+      '.cfg-esc-p{flex:1 1 220px;font-family:"Noto Sans KR","Montserrat",sans-serif;font-size:1.05em;word-break:keep-all}',
+      '.cfg-esc-act{display:flex;align-items:center;gap:8px;flex:0 1 auto}',
+      '.cfg-esc-in{width:190px;max-width:52vw;padding:8px 12px;border:1.5px solid #C7D2FE;border-radius:10px;background:#fff;font-family:"Noto Sans KR","Montserrat",sans-serif;font-size:1.05em;color:#1f2937}',
+      '.cfg-esc-in:focus{outline:none;border-color:' + C.teal + ';box-shadow:0 0 0 3px rgba(20,184,166,.18)}',
+      '.cfg-esc-in:disabled{background:transparent;border-color:transparent;font-weight:700;color:' + C.ok + '}',
+      '.cfg-esc .cfg-esc-b{margin:0;padding:8px 18px}',
+      '.cfg-esc-msg{flex:1 1 100%;font-size:.9em;font-weight:700;min-height:0}',
+      '.cfg-esc-msg:empty{display:none}',
+      '.cfg-esc-msg.cfg-ok{color:' + C.ok + '}.cfg-esc-msg.cfg-bad{color:' + C.bad + '}',
+      '.cfg-esc-ver{border:none;background:none;padding:0;font:inherit;font-size:.88em;font-weight:700;color:' + C.tealDark + ';text-decoration:underline;cursor:pointer}',
+      /* Curso Preparación TOPIK: mismos juegos con el estilo de vidrio y morado */
+      'html.cfg-topik .cfg{font-family:inherit}',
+      'html.cfg-topik .cfg-q,html.cfg-topik .cfg-ord,html.cfg-topik .cfg-esc-row{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.95);border-radius:16px;box-shadow:0 4px 16px rgba(40,30,60,.05)}',
+      'html.cfg-topik .cfg-esc-row.cfg-ok{background:rgba(220,252,231,.75);border-color:rgba(21,128,61,.35)}',
+      'html.cfg-topik .cfg-opt,html.cfg-topik .cfg-card{border:1px solid rgba(123,40,205,.14);background:rgba(255,255,255,.85);color:#2a1747;border-radius:14px}',
+      'html.cfg-topik .cfg-opt:hover:not([disabled]),html.cfg-topik .cfg-card:hover:not([disabled]){border-color:#7b28cd;background:#faf6ff}',
+      'html.cfg-topik .cfg-card.cfg-sel{border-color:#7b28cd;box-shadow:0 0 0 3px rgba(123,40,205,.15)}',
+      'html.cfg-topik .cfg-exp{background:rgba(243,235,252,.8)}html.cfg-topik .cfg-exp b{color:#4a1a85}',
+      'html.cfg-topik .cfg-score{background:rgba(42,23,71,.88);border-radius:16px}html.cfg-topik .cfg-score span{color:#d9c2ff}',
+      'html.cfg-topik .cfg-bank{background:rgba(42,23,71,.88);border-radius:16px}',
+      'html.cfg-topik .cfg-chip,html.cfg-topik .cfg-slot{color:#2a1747}',
+      'html.cfg-topik .cfg-chip:hover:not([disabled]){background:#efe4ff}',
+      'html.cfg-topik .cfg-slot{border-color:rgba(123,40,205,.35)}html.cfg-topik .cfg-slot.cfg-act{border-color:#7b28cd;box-shadow:0 0 0 3px rgba(123,40,205,.15)}',
+      'html.cfg-topik .cfg-ans{border-color:rgba(123,40,205,.3);background:rgba(250,246,255,.8)}',
+      'html.cfg-topik .cfg-pcs .cfg-chip{background:#2a1747;color:#fff}html.cfg-topik .cfg-pcs .cfg-chip:hover:not([disabled]){background:#4a1a85}',
+      'html.cfg-topik .cfg-ans .cfg-chip{border-color:rgba(123,40,205,.35)}',
+      'html.cfg-topik .cfg-btn{background:#7b28cd;box-shadow:0 4px 12px rgba(123,40,205,.25)}html.cfg-topik .cfg-btn:hover{background:#4a1a85}',
+      'html.cfg-topik .cfg-btn.cfg-sec{background:#fff;color:#4a1a85;border-color:rgba(123,40,205,.3)}',
+      'html.cfg-topik .cfg-esc-in{border-color:rgba(123,40,205,.25);background:rgba(255,255,255,.9)}',
+      'html.cfg-topik .cfg-esc-in:focus{border-color:#7b28cd;box-shadow:0 0 0 3px rgba(123,40,205,.15)}',
+      'html.cfg-topik .cfg-esc-ver{color:#4a1a85}'
     ].join('\n');
     var s = document.createElement('style');
     s.id = 'cfg-css';
@@ -188,7 +227,7 @@
      datos: {"tipo":"huecos","frases":["네, 우리 [엄마]예요.", …],"extra":["아빠", …]}
      ========================================================= */
   function juegoHuecos(d) {
-    var root = mk('div', 'cfg', [mk('p', 'cfg-help', [T.tocaPalabra])]);
+    var root = mk('div', 'cfg', [mk('p', 'cfg-help', [d.ayuda || T.tocaPalabra])]);
     var slots = [], active = null;
     var words = [];
     // Cada frase puede ser texto ("네, 우리 [엄마]예요.") o un objeto con personaje:
@@ -323,7 +362,7 @@
      datos: {"tipo":"ordenar","items":[{"piezas":["네,","엄마도","남미","사람이에요."],"pista":"…"}]}
      ========================================================= */
   function juegoOrdenar(d) {
-    var root = mk('div', 'cfg', [mk('p', 'cfg-help', [T.tocaOrden])]);
+    var root = mk('div', 'cfg', [mk('p', 'cfg-help', [d.ayuda || T.tocaOrden])]);
     var total = d.items.length, done = 0;
     var sb = scoreBar();
     sb.set('0 / ' + total);
@@ -366,7 +405,76 @@
     return root;
   }
 
-  var JUEGOS = { opciones: juegoOpciones, huecos: juegoHuecos, parejas: juegoParejas, ordenar: juegoOrdenar };
+  /* =========================================================
+     5) ESCRIBE — "Inténtalo tú": el estudiante escribe la forma con su teclado
+     datos: {"tipo":"escribe","items":[{"p":"학생 (estudiante)","r":"학생이에요"}, …],"pista":"…"}
+     "r" puede ser un texto o una lista de respuestas aceptadas.
+     La revisión ignora espacios y la puntuación final (. ? ! ,).
+     ========================================================= */
+  function normEscribe(s) {
+    s = String(s || '');
+    if (s.normalize) s = s.normalize('NFC');
+    return s.replace(/[\s.?!,~·'"]/g, '');
+  }
+  function juegoEscribe(d) {
+    var root = mk('div', 'cfg cfg-esc', [d.ayuda === '' ? null : mk('p', 'cfg-help', [d.ayuda || T.escribe])]);
+    var total = d.items.length, right = 0;
+    var sb = scoreBar();
+    sb.set('0 / ' + total);
+    d.items.forEach(function (it, ii) {
+      var ok = (Array.isArray(it.r) ? it.r : [it.r]);
+      var okN = ok.map(normEscribe);
+      var fails = 0, done = false;
+      var inp = mk('input', 'cfg-esc-in', null, { type: 'text', lang: 'ko', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': (ii + 1) + '. ' + it.p });
+      var msg = mk('div', 'cfg-esc-msg');
+      var check = btn('cfg-btn cfg-esc-b', T.revisar, revisar);
+      var row = mk('div', 'cfg-esc-row', [
+        mk('div', 'cfg-esc-p', [(ii + 1) + '. ' + it.p]),
+        mk('div', 'cfg-esc-act', [inp, check]),
+        msg
+      ]);
+      function revisar() {
+        if (done) return;
+        var v = normEscribe(inp.value);
+        msg.className = 'cfg-esc-msg';
+        if (!v) { msg.classList.add('cfg-bad'); msg.textContent = T.escribeVacio; return; }
+        if (okN.indexOf(v) !== -1) {
+          done = true;
+          if (!fails) right++;
+          inp.disabled = true; check.disabled = true;
+          row.classList.add('cfg-ok');
+          msg.classList.add('cfg-ok');
+          msg.textContent = T.correcto + ' ' + ok[0];
+          sb.set(right + ' / ' + total);
+          return;
+        }
+        fails++;
+        row.classList.remove('cfg-bad'); void row.offsetWidth; row.classList.add('cfg-bad');
+        msg.classList.add('cfg-bad');
+        msg.textContent = d.pista || T.incorrecto;
+        if (fails >= 2 && !row.querySelector('.cfg-esc-ver')) {
+          var ver = btn('cfg-esc-ver', T.verRespuesta, function () {
+            done = true;
+            inp.value = ok[0];
+            inp.disabled = true; check.disabled = true;
+            ver.remove();
+            msg.className = 'cfg-esc-msg';
+            msg.textContent = T.respuesta + ' ' + ok[0];
+          });
+          row.appendChild(ver);
+        }
+      }
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); revisar(); }
+      });
+      inp.addEventListener('input', function () { if (!done) { msg.textContent = ''; msg.className = 'cfg-esc-msg'; row.classList.remove('cfg-bad'); } });
+      root.appendChild(row);
+    });
+    root.appendChild(sb.el);
+    return root;
+  }
+
+  var JUEGOS = { opciones: juegoOpciones, huecos: juegoHuecos, parejas: juegoParejas, ordenar: juegoOrdenar, escribe: juegoEscribe };
 
   /* ---------- lectura de datos ---------- */
   // El editor de GHL parte las líneas largas: se normalizan los espacios antes de leer
@@ -555,7 +663,16 @@
     });
   }
 
+  // Curso Preparación TOPIK: los juegos usan el estilo de vidrio y morado
+  var CURSO_TOPIK = 'd4ca0d12-71eb-47d5-9300-d5286bd7bede';
+  function marcarCurso() {
+    var topik = location.href.indexOf(CURSO_TOPIK) !== -1;
+    if (document.documentElement.classList.contains('cfg-topik') !== topik)
+      document.documentElement.classList.toggle('cfg-topik', topik);
+  }
+
   function run() {
+    try { marcarCurso(); } catch (e) { console.warn(e); }
     try { addStyles(); } catch (e) { console.warn(e); }
     try { buildGames(); } catch (e) { console.warn('[Coreanófilos juegos]', e); }
     try { buildToggles(); } catch (e) { console.warn('[Coreanófilos juegos] ocultables', e); }
@@ -566,7 +683,7 @@
   var timer;
   var obs = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(run, 300); });
   function start() {
-    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.0.5');
+    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.1.0');
     run();
     obs.observe(document.body, { childList: true, subtree: true });
   }
