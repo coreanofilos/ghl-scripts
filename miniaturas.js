@@ -1,4 +1,4 @@
-/* Coreanófilos — miniaturas de las lecciones (v3.6.2, diseño "A3")
+/* Coreanófilos — miniaturas de las lecciones (v3.7.0, diseño "A3"; incluye el curso Preparación TOPIK)
    Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
    color e ícono según el tipo de material, etiqueta con el tema de la lección,
    ondas suaves y partículas flotando.
@@ -63,6 +63,22 @@
   ];
   var OTRO = { es: 'Material', icon: 'book', a: '#EDE4FF', b: '#F8F3FF', acc: '#7C3AED', dk: '#4C1D95', pill: '#FFFFFF' };
 
+  // Curso Preparación TOPIK: sus propios tipos de lección (solo se usan dentro de ese curso).
+  // Títulos: "1. -이에요 / -예요" (gramática), "Práctica de la semana", "Simulacro TOPIK I",
+  // "1. Repaso: …", "1. Simulacro: …", y las lecciones de "Antes de empezar" y del índice.
+  var CURSO_TOPIK = 'd4ca0d12-71eb-47d5-9300-d5286bd7bede';
+  var TIPOS_TOPIK = [
+    { re: /^Pr[aá]ctica de la semana/i, es: 'Práctica de la semana', icon: 'puzzle', a: '#E0F2FE', b: '#EDE7FF', acc: '#0EA5E9', dk: '#075985', pill: '#FFFFFF' },
+    { re: /^(\d{1,2}\.\s*)?Simulacro/i, es: 'Simulacro', icon: 'trophy', a: '#FFF1C7', b: '#FDE7F3', acc: '#F5B400', dk: '#7A5200', pill: '#5B3A00' },
+    { re: /^\d{1,2}\.\s*Repaso/i, es: 'Repaso', icon: 'repeat', a: '#FFEDD5', b: '#F3E8FF', acc: '#F97316', dk: '#7C2D12', pill: '#FFFFFF' },
+    { re: /^Las \d+ gram[aá]ticas/i, es: 'Índice', icon: 'books', a: '#EDE4FF', b: '#FFF1C7', acc: '#6200F3', dk: '#4500AB', pill: '#FFFFFF' },
+    { re: /^Prueba de nivel/i, es: 'Prueba de nivel', icon: 'award', a: '#FCE7F3', b: '#EDE7FF', acc: '#EC4899', dk: '#831843', pill: '#FFFFFF' },
+    { re: /^(¿?\s*Qu[eé] es el TOPIK|C[oó]mo leer las preguntas|Trucos para el examen)/i, es: 'Antes de empezar', icon: 'route', a: '#DCFCE7', b: '#EDE7FF', acc: '#22C55E', dk: '#14532D', pill: '#FFFFFF' },
+    { re: /^(\d{1,2})\.\s*\S/, es: 'Gramática', icon: 'language', a: '#EDE4FF', b: '#F8F3FF', acc: '#7C3AED', dk: '#4C1D95', pill: '#FFFFFF', gram: true }
+  ];
+  var RE_MATERIAL_TOPIK = /^(?:\d+\s+)?(?:\d{1,2}\.\s*\S|Pr[aá]ctica de la semana|Simulacro|¿?\s*Qu[eé] es el TOPIK|C[oó]mo leer las preguntas|Trucos para el examen|Prueba de nivel|Las \d+ gram[aá]ticas)/i;
+  function esTopik() { return location.href.indexOf(CURSO_TOPIK) !== -1; }
+
   // Partículas: [izquierda %, arriba %, tamaño em, blanca?, retraso s, duración s]
   var PARTICULAS = [[58, 26, .8, 0, 0, 7], [74, 52, .6, 1, 1.5, 9], [86, 30, .5, 0, 3, 8], [42, 60, .5, 1, 2, 10],
                     [66, 72, .45, 0, 4, 7.5], [92, 62, .7, 1, .8, 11], [34, 18, .4, 0, 5, 9]];
@@ -111,7 +127,8 @@
     return t.replace(/\s+/g, ' ').trim();
   }
   function tipoDe(titulo) {
-    for (var i = 0; i < TIPOS.length; i++) if (TIPOS[i].re.test(titulo)) return TIPOS[i];
+    var lista = esTopik() ? TIPOS_TOPIK : TIPOS;
+    for (var i = 0; i < lista.length; i++) if (lista[i].re.test(titulo)) return lista[i];
     return OTRO;
   }
   function sesionDe(titulo) {
@@ -157,6 +174,15 @@
 
   function crear(t, lec, titulo) {
     var tema = (lec !== null && TEMAS[lec]) ? TEMAS[lec] : null;
+    var pillTxt = t.es;
+    if (esTopik()) {
+      // TOPIK: la etiqueta de arriba muestra la gramática; la de abajo, "Gramática N"
+      tema = null;
+      if (t.gram) {
+        var mg = titulo.match(/^(\d{1,2})\.\s*(.+)$/);
+        if (mg) { tema = ['language', mg[2]]; pillTxt = 'Gramática ' + mg[1]; }
+      }
+    }
     var d = document.createElement('div');
     d.className = 'cf-mini';
     d.setAttribute('aria-hidden', 'true');
@@ -178,7 +204,7 @@
       '<div class="cf-mini-tipo" style="background:' + t.acc + ';color:' + t.pill + '"></div>' +
       (ses ? '<div class="cf-mini-ses" style="color:' + t.dk + '"></div>' : '');
     if (tema) d.querySelector('.cf-mini-tema span').textContent = tema[1];
-    d.querySelector('.cf-mini-tipo').textContent = t.es;
+    d.querySelector('.cf-mini-tipo').textContent = pillTxt;
     if (ses) d.querySelector('.cf-mini-ses').textContent = ses;
     return d;
   }
@@ -289,8 +315,8 @@
       for (var k = 0; k < 5 && fila && fila !== document.body; k++) {
         var t = texto(fila);
         if (t.length > 120) break;
-        if (RE_MATERIAL.test(t) && fila.querySelectorAll('img').length === 1) {
-          titulo = t.replace(/^\d+(\.\d+)?\s*/, '');
+        if ((esTopik() ? RE_MATERIAL_TOPIK : RE_MATERIAL).test(t) && fila.querySelectorAll('img').length === 1) {
+          titulo = esTopik() ? t.replace(/^\d+\s+(?=\S)/, '') : t.replace(/^\d+(\.\d+)?\s*/, '');
           break;
         }
         fila = fila.parentElement;
@@ -373,7 +399,7 @@
     new MutationObserver(programar).observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', programar);
     document.addEventListener('click', function () { setTimeout(programar, 350); }, true);
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.6.2');
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.7.0');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
