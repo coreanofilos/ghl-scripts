@@ -1,4 +1,4 @@
-/* Coreanófilos — miniaturas de las lecciones (v3.7.0, diseño "A3"; incluye el curso Preparación TOPIK)
+/* Coreanófilos — miniaturas de las lecciones (v3.7.1, diseño "A3"; incluye el curso Preparación TOPIK)
    Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
    color e ícono según el tipo de material, etiqueta con el tema de la lección,
    ondas suaves y partículas flotando.
@@ -304,6 +304,20 @@
     return m ? parseInt(m[1], 10) : null;
   }
 
+  // TOPIK: la lista lateral pone el número de fila pegado al título ("11. -이에요"):
+  // se quita ese número si está en su propio elemento al inicio de la fila.
+  function sinIndice(fila, t) {
+    var hojas = fila.querySelectorAll('*');
+    for (var i = 0; i < hojas.length; i++) {
+      if (hojas[i].children.length) continue;
+      var x = texto(hojas[i]);
+      if (!x) continue;
+      if (/^\d+$/.test(x) && t.indexOf(x) === 0) return t.slice(x.length).trim();
+      return t;
+    }
+    return t;
+  }
+
   function laterales(items) {
     var imgs = document.querySelectorAll('img'), lec;
     for (var i = 0; i < imgs.length; i++) {
@@ -315,8 +329,9 @@
       for (var k = 0; k < 5 && fila && fila !== document.body; k++) {
         var t = texto(fila);
         if (t.length > 120) break;
-        if ((esTopik() ? RE_MATERIAL_TOPIK : RE_MATERIAL).test(t) && fila.querySelectorAll('img').length === 1) {
-          titulo = esTopik() ? t.replace(/^\d+\s+(?=\S)/, '') : t.replace(/^\d+(\.\d+)?\s*/, '');
+        var tt = esTopik() ? sinIndice(fila, t) : t;
+        if ((esTopik() ? RE_MATERIAL_TOPIK : RE_MATERIAL).test(tt) && fila.querySelectorAll('img').length === 1) {
+          titulo = esTopik() ? tt : t.replace(/^\d+(\.\d+)?\s*/, '');
           break;
         }
         fila = fila.parentElement;
@@ -399,7 +414,7 @@
     new MutationObserver(programar).observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', programar);
     document.addEventListener('click', function () { setTimeout(programar, 350); }, true);
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.7.0');
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v3.7.1');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
