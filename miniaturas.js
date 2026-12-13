@@ -1,4 +1,4 @@
-/* Coreanófilos — miniaturas de las lecciones (v4.1.0, diseño "A3"; curso Preparación TOPIK con diseño "C")
+/* Coreanófilos — miniaturas de las lecciones (v4.2.0, diseño "A3"; curso Preparación TOPIK con diseño "C")
    Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
    color e ícono según el tipo de material, etiqueta con el tema de la lección,
    ondas suaves y partículas flotando.
@@ -140,12 +140,47 @@
       '.cf-item:not([data-cf-type="resumen"]) p.cat-lesson-desc{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important}' +
       // El desenfoque de fondo hace lento el desplazamiento: las páginas de lección se ven igual sin él
       '[style*="backdrop-filter"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}' +
-      '.cf-topik .category-item-container .cat-lesson-title{font-size:22px!important;font-weight:700!important;color:#2A1747!important;line-height:1.3!important;letter-spacing:-.01em}' +
+      '.cf-topik .category-item-container h5.cat-lesson-title{font-size:22px!important;font-weight:700!important;color:#2A1747!important;line-height:1.3!important;letter-spacing:-.01em}' +
       '.cf-topik .category-item-container .category-item-content{align-self:center}' +
-      '.cf-topik [id^="posts-title-"]{font-weight:600!important;color:#2A1747!important}';
+      '.cf-topik [id^="posts-title-"]{font-weight:600!important;color:#2A1747!important}' +
+      // Aspecto del curso TOPIK: fondo lavanda, encabezados morados y tarjetas blancas (aprobado por Max 2026-12-14)
+      '.cf-topik .cp-content-area{background:radial-gradient(900px 520px at 0% 0%, rgba(123,40,205,.18), transparent 62%),radial-gradient(700px 520px at 100% 10%, rgba(236,72,153,.12), transparent 60%),radial-gradient(900px 600px at 70% 100%, rgba(98,0,243,.12), transparent 60%),#F3EFFA !important;}' +
+      '.cf-topik .lessonRoot,.cf-topik .lesson-container,.cf-topik #lesson-container{background:transparent!important}' +
+      '.cf-topik #about-lesson-title{display:none!important}' +
+      '.cf-topik #post-description{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}' +
+      '.cf-topik #post-description > *{padding:0!important}' +
+      '.cf-topik #post-description .editor-content > div[style*="background-color"]{background:transparent!important;padding:0!important}' +
+      '.cf-topik [style*="backdrop-filter"]{background:rgba(255,255,255,.86)!important;box-shadow:0 10px 30px rgba(42,23,71,.08)!important}' +
+      '.cf-topik #playlist-wrapper{border:0!important;border-radius:22px!important;overflow:hidden;box-shadow:0 14px 36px rgba(42,23,71,.12)!important}' +
+      '.cf-topik #playlist-container > div{position:sticky;top:16px}' +
+      '.cf-topik #playlist-wrapper > .border-b{background:linear-gradient(135deg,#7B28CD,#4500AB)!important;border:0!important}' +
+      '.cf-topik #playlist-wrapper > .border-b *{color:#fff!important}' +
+      '.cf-topik #playlist-wrapper .category-item-container{border-left:4px solid transparent!important}' +
+      '.cf-topik #playlist-wrapper h5.cat-lesson-title{font-size:17px!important;font-weight:700!important;color:#2A1747!important}' +
+      '.cf-topik #playlist-wrapper div.cat-lesson-title{font-size:14px!important;font-weight:600!important;color:#8B7FA3!important}' +
+      '.cf-topik #playlist-wrapper button{border-radius:999px!important;font-weight:600!important}' +
+      '.cf-topik #playlist-container > div:not(:first-child){display:none!important}' +
+      '.cf-topik #post-description .editor-content > div > div:first-child{background:radial-gradient(420px 260px at 92% 10%, rgba(255,255,255,.18), transparent 60%),linear-gradient(135deg,#7B28CD 0%,#5A12C9 55%,#3B0A8F 100%)!important;border:0!important;box-shadow:0 16px 40px rgba(91,18,201,.28)!important;padding:28px 30px 26px!important}' +
+      '.cf-topik #post-description .editor-content > div > div:first-child p{color:#fff!important}' +
+      '.cf-topik #post-description .editor-content > div > div:first-child p:first-child{color:rgba(255,255,255,.75)!important;letter-spacing:.04em}' +
+      '.cf-topik #post-description .editor-content > div > div:first-child strong span{color:#F5D0FE!important}' +
+      '.cf-topik .neo-classic-template-container{background:transparent!important}' +
+      '.cf-topik .category-list-block{background:rgba(255,255,255,.9)!important;border:0!important;border-radius:20px!important;box-shadow:0 8px 26px rgba(42,23,71,.07)!important;overflow:hidden}' +
+      '.cf-topik .category-list-block .collapse-trigger h4{font-size:19px!important;font-weight:700!important;color:#2A1747!important}' +
+      '.cf-topik #cft-hero{background:radial-gradient(520px 300px at 95% 0%, rgba(255,255,255,.2), transparent 60%),linear-gradient(135deg,#7B28CD 0%,#5A12C9 55%,#3B0A8F 100%)!important;border:0!important;box-shadow:0 18px 44px rgba(91,18,201,.28)!important}' +
+      '.cf-topik #cft-hero, .cf-topik #cft-hero p, .cf-topik #cft-hero div:not([class*="chip"]){color:#fff!important}' +
+      '.cf-topik #cft-hero a, .cf-topik #cft-hero button{background:#fff!important;color:#5A12C9!important}' +
+      '.cf-topik #cft-hero .cft-chip{background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important}';
     document.head.appendChild(s);
   }
 
+  // Título de un material: en la lista lateral GHL pone la clase cat-lesson-title también al número de fila ("2"),
+  // así que se toma el primero cuyo texto no sea solo un número
+  function tituloDe(it) {
+    var cands = it.querySelectorAll('.cat-lesson-title, .cf-item-title');
+    for (var i = 0; i < cands.length; i++) if (!/^\d*$/.test(texto(cands[i]))) return cands[i];
+    return cands[0] || null;
+  }
   function texto(el) { return ((el && el.textContent) || '').replace(/\s+/g, ' ').trim(); }
   function textoPropio(el) {
     var t = '';
@@ -169,7 +204,7 @@
   function anclas(items) {
     var out = [];
     for (var i = 0; i < items.length; i++) {
-      var m = texto(items[i].querySelector('.cat-lesson-title, .cf-item-title')).match(RE_VISTAZO);
+      var m = texto(tituloDe(items[i])).match(RE_VISTAZO);
       if (m) out.push({ el: items[i], n: m[2] ? 0 : parseInt(m[1], 10) });
     }
     return out;
@@ -384,7 +419,7 @@
 
   function uno(it, marcas, pagina, previa, tituloDado) {
     {
-      var tEl = tituloDado ? null : it.querySelector('.cat-lesson-title, .cf-item-title');
+      var tEl = tituloDado ? null : tituloDe(it);
       var titulo = tituloDado || texto(tEl);
       if (!titulo) return;
       var lec = leccionDe(it, marcas, pagina, titulo);
@@ -498,7 +533,7 @@
   function tarjetas(items) {
     var out = [], vistos = [];
     for (var i = 0; i < items.length; i++) {
-      var tt = texto(items[i].querySelector('.cat-lesson-title, .cf-item-title'));
+      var tt = texto(tituloDe(items[i]));
       if (!tt) continue;
       var c = tarjeta(items[i]);
       if (vistos.indexOf(c) !== -1) continue;
@@ -524,7 +559,7 @@
       var it = items[i], dentro = false;
       for (var k = 0; k < items.length; k++) if (k !== i && items[k].contains(it)) { dentro = true; break; }
       if (dentro) continue;                                  // solo el bloque exterior de cada material
-      var tt = texto(it.querySelector('.cat-lesson-title, .cf-item-title'));
+      var tt = texto(tituloDe(it));
       if (!tt || RE_UN_VISTAZO.test(tt)) continue;
       lista.push(it);
     }
@@ -566,7 +601,7 @@
     }).observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', programar);
     document.addEventListener('click', function () { setTimeout(programar, 350); }, true);
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v4.1.0');
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v4.2.0');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
