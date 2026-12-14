@@ -1,4 +1,4 @@
-/* Coreanófilos — miniaturas de las lecciones (v4.2.0, diseño "A3"; curso Preparación TOPIK con diseño "C")
+/* Coreanófilos — miniaturas de las lecciones (v4.2.1, diseño "A3"; curso Preparación TOPIK con diseño "C")
    Reemplaza la imagen de cada material de la lista del curso por una tarjeta pastel:
    color e ícono según el tipo de material, etiqueta con el tema de la lección,
    ondas suaves y partículas flotando.
@@ -601,9 +601,11 @@
     }).observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', programar);
     document.addEventListener('click', function () { setTimeout(programar, 350); }, true);
-    console.log('[Coreanófilos] Miniaturas cargadas ✅ v4.2.0');
+    console.log('[Coreanófilos] Miniaturas cargadas ✅ v4.2.1');
   }
 
+  // Los estilos (y el aspecto del curso) se ponen en cuanto carga el script, sin esperar a que GHL termine de armar la página
+  try { css(); document.documentElement.classList.toggle('cf-topik', esTopik()); } catch (e) {}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();
 })();
