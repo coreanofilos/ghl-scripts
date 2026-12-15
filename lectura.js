@@ -1,4 +1,4 @@
-/* Coreanófilos · lectura.js v1.2.0
+/* Coreanófilos · lectura.js v1.2.1
    Lectura interactiva para los cursos de GHL.
    La lección lleva un párrafo oculto "CF-LECTURA {json}" dentro de un div.
    Este script lo convierte en: diálogo con nombres de color, ▶ por línea,
@@ -9,11 +9,12 @@
    desde el MP3; una línea sin tiempos usa la voz del navegador.
    Sonidos de clase: archivos en GHL Media (SONIDOS); si no cargan, aplauso sintético.
    Todo se dibuja dentro de un Shadow DOM: GHL no le cambia los estilos.
-   v1.2.0: usa todo el ancho; el texto crece con el ancho del bloque (container queries). */
+   v1.2.0: usa todo el ancho; el texto crece con el ancho del bloque (container queries).
+   v1.2.1: logo oficial (isotipo blanco de 0.2.1 Logos). */
 (function () {
   "use strict";
   if (window.__cfLectura) return;
-  window.__cfLectura = "1.2.0";
+  window.__cfLectura = "1.2.1";
 
   var MARK = "CF-LECTURA";
   var done = new WeakSet();
@@ -41,7 +42,7 @@
     "button{font:inherit;cursor:pointer}",
     "button:focus-visible,.w:focus-visible{outline:2px solid #7b28cd;outline-offset:2px}",
     ".wave{display:block;width:100%;height:clamp(56px,9cqi,96px)}",
-    ".logo{position:absolute;top:clamp(12px,2cqi,20px);left:clamp(14px,2.4cqi,26px);width:clamp(30px,4cqi,42px);height:clamp(30px,4cqi,42px)}",
+    ".logo{position:absolute;top:clamp(10px,1.8cqi,18px);left:clamp(14px,2.4cqi,26px);width:clamp(30px,4.2cqi,46px);height:auto}",
     "h2{font-weight:900;font-size:clamp(26px,5.2cqi,52px);line-height:1.15;text-align:center;margin:-4px 16px 0;color:#1c1626}",
     ".rule{height:1px;background:#d9ccf3;margin:clamp(10px,1.6cqi,16px) 28px 0}",
     ".tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:12px 16px 0}",
@@ -92,7 +93,7 @@
     "@media (prefers-reduced-motion:reduce){*{transition:none!important}}"
   ].join("\n");
 
-  var LOGO = '<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="3" width="22" height="3.6" rx="1.8" fill="#fff"/><path d="M30.5 17.5a11.5 11.5 0 1 0 0 15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" transform="translate(0 -2)"/></svg>';
+  var LOGO = '<svg class="logo" viewBox="265 255 940 1022" aria-label="Coreanófilos" role="img"><path fill="#FFFFFF" d="M712.5 1267.3C596.5 1259.6 493.9 1198.6 435.5 1102.5C409.3 1059.5 393.6 1013.6 387.4 962.0C385.2 944.3 384.9 901.1 386.8 884.5C392.1 838.6 403.3 800.9 423.5 761.0C450.8 707.2 491.8 661.2 541.5 628.7C590.9 596.5 643.3 578.1 703.0 571.8C721.2 569.9 764.9 570.2 783.0 572.4C830.3 577.9 867.8 589.1 908.0 609.6C966.9 639.7 1013.7 683.9 1047.5 741.4C1063.7 769.1 1080.0 809.9 1081.7 827.1C1082.7 837.8 1077.1 847.8 1067.6 852.1C1063.8 853.8 1059.8 854.0 1004.9 854.0C940.1 854.0 941.0 854.1 933.3 847.6C929.3 844.1 928.2 842.1 920.6 823.5C912.2 803.2 899.9 785.4 880.6 765.3C868.4 752.6 858.8 744.5 845.5 735.7C834.1 728.2 813.3 718.0 801.1 714.0C770.3 703.9 729.7 701.8 696.4 708.5C643.9 719.1 596.9 752.9 569.3 799.9C562.1 812.1 555.2 827.6 550.5 842.0C543.1 865.0 540.1 883.3 539.3 911.0C538.5 941.9 541.7 965.9 550.5 992.5C563.3 1031.5 583.0 1062.1 611.3 1086.5C648.5 1118.7 692.1 1135.0 741.0 1135.0C782.8 1135.0 818.5 1124.4 851.6 1102.2C886.8 1078.5 910.3 1047.6 924.9 1005.7C929.6 992.0 931.5 989.1 938.0 985.6L942.8 983.0L998.2 983.0C1062.4 983.0 1059.8 982.7 1069.1 991.9C1079.6 1002.4 1080.6 1011.3 1074.1 1034.0C1061.7 1076.8 1031.0 1126.5 993.9 1163.9C965.7 1192.3 938.5 1211.7 900.5 1230.5C864.2 1248.5 832.4 1258.5 794.5 1263.9C769.2 1267.5 736.3 1268.9 712.5 1267.3ZM317.1 504.4C284.9 497.5 265.6 460.7 276.8 427.6C282.2 411.5 294.7 399.4 310.9 394.6C315.9 393.1 352.8 393.0 734.0 393.0C1113.4 393.0 1152.1 393.1 1157.1 394.6C1174.3 399.7 1187.3 412.5 1193.1 430.2C1195.1 436.3 1195.5 439.4 1195.4 449.5C1195.4 459.8 1195.0 462.5 1192.8 468.2C1185.2 488.5 1172.3 499.7 1151.7 504.1C1142.8 506.0 1135.1 506.0 733.1 505.9C386.4 505.9 322.5 505.6 317.1 504.4ZM633.7 328.0C623.0 326.2 613.8 319.1 609.3 309.4C601.9 293.2 608.7 274.2 624.8 266.3L630.5 263.5L736.0 263.5L841.5 263.5L846.2 265.7C852.8 268.7 859.5 275.3 862.7 281.9C866.6 289.9 866.6 301.1 862.9 309.1C858.0 319.6 849.1 326.1 837.4 328.0C830.3 329.2 640.7 329.1 633.7 328.0Z"/></svg>';
   var TOP = '<svg class="wave" viewBox="0 0 560 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H560V8C520 70 430 70 330 64C210 58 90 70 0 112Z" fill="#ae8ce8"/></svg>';
   var BOT = '<svg class="wave" viewBox="0 0 560 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 110V92C120 60 260 66 380 60C460 56 520 40 560 12V110Z" fill="#ae8ce8"/></svg>';
 
