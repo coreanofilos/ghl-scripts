@@ -1,4 +1,4 @@
-/* Coreanófilos · lectura.js v1.2.1
+/* Coreanófilos · lectura.js v1.2.2
    Lectura interactiva para los cursos de GHL.
    La lección lleva un párrafo oculto "CF-LECTURA {json}" dentro de un div.
    Este script lo convierte en: diálogo con nombres de color, ▶ por línea,
@@ -10,11 +10,12 @@
    Sonidos de clase: archivos en GHL Media (SONIDOS); si no cargan, aplauso sintético.
    Todo se dibuja dentro de un Shadow DOM: GHL no le cambia los estilos.
    v1.2.0: usa todo el ancho; el texto crece con el ancho del bloque (container queries).
-   v1.2.1: logo oficial (isotipo blanco de 0.2.1 Logos). */
+   v1.2.1: logo oficial (isotipo blanco de 0.2.1 Logos).
+   v1.2.2: sin botón "Escuchar la palabra" (usaba la voz del navegador). */
 (function () {
   "use strict";
   if (window.__cfLectura) return;
-  window.__cfLectura = "1.2.1";
+  window.__cfLectura = "1.2.2";
 
   var MARK = "CF-LECTURA";
   var done = new WeakSet();
@@ -84,7 +85,6 @@
     ".pop .pt{background:#f4eefd;border-radius:10px;padding:4px 10px;font-size:13px;color:#5a4d70}",
     ".pop .pt b{color:#7b28cd;font-family:'Gowun Dodum',sans-serif;font-size:15px;font-weight:400;margin-right:4px}",
     ".pop .x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:#f4eefd;color:#5a4d70;font-size:16px;padding:0}",
-    ".pop .say{margin-top:10px;border:0;background:none;color:#7b28cd;font-size:14px;font-weight:700;padding:6px 0;min-height:36px}",
     ".end{text-align:center;margin:18px 16px 0}",
     ".end button{margin:4px;border:0;background:#f4eefd;color:#7b28cd;border-radius:999px;padding:12px 22px;font-weight:700;font-size:16px;min-height:48px}",
     ".end p{font-size:13px;color:#8a7da3;margin:8px 0 0}",
@@ -238,7 +238,7 @@
       (hasCt ? '<div class="legend" aria-hidden="true"><span class="nb">número</span><span class="ct">contador</span></div>' : "") +
       '<p class="hint">Toca cualquier palabra para ver su significado.</p>' +
       '<ol class="dlg">' + lines + "</ol>" +
-      '<div class="pop" role="dialog" hidden><button class="x" type="button" aria-label="Cerrar">✕</button><p class="k"></p><p class="m"></p><div class="parts"></div><button class="say" type="button">▶ Escuchar la palabra</button></div>' +
+      '<div class="pop" role="dialog" hidden><button class="x" type="button" aria-label="Cerrar">✕</button><p class="k"></p><p class="m"></p><div class="parts"></div></div>' +
       '<div class="end"><button type="button" class="clap">👏 박수!</button> <button type="button" class="party">¡Terminé la lectura! 🎉</button><p>En la computadora: tecla B para 박수 · tecla C para el confeti.</p></div>' +
       '<div class="foot">' + BOT + "<span>coreanofilos.com</span></div></div>";
 
@@ -337,7 +337,6 @@
         if (audio) audio.playbackRate = rate;
       });
     });
-    $(".say").addEventListener("click", function (e) { e.stopPropagation(); if (selEl) { stopAudio(); speak(plain(selEl.getAttribute("data-k")), "s"); } });
 
     dlg.addEventListener("click", function (e) {
       var t = e.target.closest(".es");
