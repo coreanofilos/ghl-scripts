@@ -1,8 +1,8 @@
 /* =========================================================
    Coreanófilos — Mini juegos para las páginas del curso (GHL)
    Archivo alojado en GitHub (coreanofilos/ghl-scripts) y cargado por jsDelivr.
-   Versión 1.3.1 (2026-12-21): aparición al bajar más visible. 1.3.0: confeti con sonido al terminar un juego sin errores. 1.2.0: juego de memoria. 1.1.0: verde/rojo visibles en el curso TOPIK, diálogos 가/나 separados, órdenes alternativos en «ordenar».
-   Tipos de juego: opciones · huecos · parejas · ordenar · escribe (Inténtalo tú) · memoria (v1.2)
+   Versión 1.4.0 (2026-12-21): lectura guiada (tocar palabra → significado). 1.3.1: aparición al bajar más visible. 1.3.0: confeti con sonido al terminar un juego sin errores. 1.2.0: juego de memoria. 1.1.0: verde/rojo visibles en el curso TOPIK, diálogos 가/나 separados, órdenes alternativos en «ordenar».
+   Tipos de juego: opciones · huecos · parejas · ordenar · escribe (Inténtalo tú) · memoria (v1.2) · lectura (v1.4)
    Extras: velocidad de audio · bloques ocultables · etiquetas de pista ·
            onda de sonido · etiquetas de personaje en diálogos
    Cómo se marca el contenido en la lección (GHL conserva clases y data-*):
@@ -39,7 +39,10 @@
     deRonda: 'de',
     intentos: 'Intentos',
     sigRonda: 'Siguiente ronda',
-    otraVez: 'Jugar otra vez'
+    otraVez: 'Jugar otra vez',
+    lecturaAyuda: 'Toca una palabra para ver qué significa.',
+    verTraduccion: 'Ver la traducción completa',
+    ocultarTraduccion: 'Ocultar la traducción'
   };
   var VELOCIDADES = [0.75, 1];
   /* Sonidos (v1.1): correcto1 = preguntas (opciones, Jefe final, preguntas TOPIK, Inténtalo tú);
@@ -192,6 +195,16 @@
       '.cfg .cfg-mem-card.cfg-ok{border:1px solid rgba(21,128,61,.28);background:rgba(220,252,231,.75);color:#166534;cursor:default}',
       '.cfg .cfg-mem-card.cfg-bad{border:1px solid rgba(185,28,28,.25);background:rgba(254,226,226,.7);color:#991B1B}',
       '@media (max-width:640px){.cfg-mem-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.cfg-mem-card{height:64px;font-size:.9em}}',
+      '.cfg-lec-box{position:relative;background:rgba(255,255,255,.75);border:1px solid rgba(123,40,205,.12);border-radius:16px;padding:16px 18px}',
+      '.cfg-lec-tit{margin:0 0 6px;font-size:.78em;letter-spacing:.08em;text-transform:uppercase;color:#7b6f8f}',
+      '.cfg-lec-txt{margin:0;font-family:"Noto Sans KR",sans-serif;font-size:1.2em;line-height:2.1;word-break:keep-all;color:#22162f}',
+      '.cfg-lec-w{cursor:pointer;border-bottom:1.5px dotted rgba(123,40,205,.45);border-radius:4px;padding:1px 1px;transition:background .15s}',
+      '.cfg-lec-w:hover{background:rgba(123,40,205,.08)}',
+      '.cfg-lec-w.cfg-on{background:rgba(123,40,205,.16);border-bottom-color:#7b28cd}',
+      '.cfg-lec-card{display:none;position:absolute;z-index:5;width:250px;box-sizing:border-box;padding:10px 14px;border-radius:14px;background:#2a1747;color:#fff;box-shadow:0 10px 28px rgba(40,30,60,.25);animation:cfgPop .25s ease}',
+      '.cfg-lec-card b{display:block;font-family:"Noto Sans KR",sans-serif;font-size:1.05em;color:#d9c2ff;margin-bottom:2px}',
+      '.cfg-lec-card span{font-size:.95em;line-height:1.4}',
+      '.cfg-lec-tr{margin:10px 0 0;padding:12px 16px;border-radius:14px;background:rgba(243,235,252,.8);color:#4f4366;line-height:1.7}',
       '.cfg-ord-msg{margin:8px 0 0;font-size:.9em;font-weight:700;color:#15803D}',
       '.cfg-ord-msg:empty{display:none}',
       /* v1.1: diálogos 가 / 나 en líneas separadas y con color */
@@ -719,7 +732,74 @@
     return root;
   }
 
-  var JUEGOS = { memoria: juegoMemoria, opciones: juegoOpciones, huecos: juegoHuecos, parejas: juegoParejas, ordenar: juegoOrdenar, escribe: juegoEscribe };
+  /* =========================================================
+     7) LECTURA — texto con palabras que se tocan para ver su significado
+     datos: {"tipo":"lectura","titulo":"…","frases":[{"t":"오늘은 …","c":[["오늘은","hoy"], …],"tr":"Hoy …"}]}
+     Cada grupo de "c" marca las palabras del texto que muestran ese significado.
+     ========================================================= */
+  function limpiaTok(t) { return String(t).replace(/[.,?!·‘’'"«»()]/g, ''); }
+  function juegoLectura(d) {
+    var root = mk('div', 'cfg cfg-lec', [d.ayuda === '' ? null : mk('p', 'cfg-help', [d.ayuda || T.lecturaAyuda])]);
+    var box = mk('div', 'cfg-lec-box');
+    if (d.titulo) box.appendChild(mk('p', 'cfg-lec-tit', [d.titulo]));
+    var texto = mk('p', 'cfg-lec-txt', null, { lang: 'ko' });
+    var card = mk('div', 'cfg-lec-card');
+    var abierta = null;
+    function cierra() { if (abierta) abierta.forEach(function (w) { w.classList.remove('cfg-on'); }); abierta = null; card.style.display = 'none'; }
+    d.frases.forEach(function (f, fi) {
+      var toks = f.t.split(/\s+/), grupo = new Array(toks.length), ptr = 0;
+      (f.c || []).forEach(function (c, ci) {
+        var ct = c[0].split(/\s+/).map(limpiaTok);
+        for (var i = ptr; i + ct.length <= toks.length; i++) {
+          var ok = true;
+          for (var k = 0; k < ct.length; k++) if (limpiaTok(toks[i + k]) !== ct[k] || grupo[i + k] !== undefined) { ok = false; break; }
+          if (ok) { for (var k2 = 0; k2 < ct.length; k2++) grupo[i + k2] = ci; ptr = i + ct.length; break; }
+        }
+      });
+      var spans = {};
+      toks.forEach(function (tk, ti) {
+        if (ti || fi) texto.appendChild(document.createTextNode(' '));
+        var g = grupo[ti];
+        if (g === undefined) { texto.appendChild(document.createTextNode(tk)); return; }
+        var w = mk('span', 'cfg-lec-w', [tk]);
+        (spans[g] = spans[g] || []).push(w);
+        w.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var lista = spans[g];
+          if (abierta === lista) { cierra(); return; }
+          cierra();
+          lista.forEach(function (x) { x.classList.add('cfg-on'); });
+          abierta = lista;
+          card.innerHTML = '';
+          card.appendChild(mk('b', '', [f.c[g][0]]));
+          card.appendChild(mk('span', '', [f.c[g][1]]));
+          card.style.display = 'block';
+          var r = w.getBoundingClientRect(), rb = box.getBoundingClientRect();
+          var left = Math.max(0, Math.min(r.left - rb.left, rb.width - 260));
+          card.style.left = left + 'px';
+          card.style.top = (r.bottom - rb.top + 8) + 'px';
+        });
+        texto.appendChild(w);
+      });
+    });
+    box.appendChild(texto);
+    box.appendChild(card);
+    root.appendChild(box);
+    var tr = mk('div', 'cfg-lec-tr', [d.frases.map(function (f) { return f.tr; }).join(' ')]);
+    tr.style.display = 'none';
+    var b = btn('cfg-btn cfg-sec', T.verTraduccion, function () {
+      var ver = tr.style.display === 'none';
+      tr.style.display = ver ? 'block' : 'none';
+      b.textContent = ver ? T.ocultarTraduccion : T.verTraduccion;
+    });
+    root.appendChild(b);
+    root.appendChild(tr);
+    document.addEventListener('click', function (ev) { if (abierta && !box.contains(ev.target)) cierra(); });
+    box.addEventListener('click', function () { cierra(); });
+    return root;
+  }
+
+  var JUEGOS = { lectura: juegoLectura, memoria: juegoMemoria, opciones: juegoOpciones, huecos: juegoHuecos, parejas: juegoParejas, ordenar: juegoOrdenar, escribe: juegoEscribe };
 
   /* ---------- lectura de datos ---------- */
   // El editor de GHL parte las líneas largas: se normalizan los espacios antes de leer
@@ -960,7 +1040,7 @@
   var timer;
   var obs = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(run, 300); });
   function start() {
-    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.3.1');
+    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.4.0');
     run();
     obs.observe(document.body, { childList: true, subtree: true });
   }
