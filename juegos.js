@@ -1,7 +1,7 @@
 /* =========================================================
    Coreanófilos — Mini juegos para las páginas del curso (GHL)
    Archivo alojado en GitHub (coreanofilos/ghl-scripts) y cargado por jsDelivr.
-   Versión 1.2.0 (2026-12-21): juego de memoria. 1.1.0: verde/rojo visibles en el curso TOPIK, diálogos 가/나 separados, órdenes alternativos en «ordenar».
+   Versión 1.3.0 (2026-12-21): confeti con sonido al terminar un juego sin errores. 1.2.0: juego de memoria. 1.1.0: verde/rojo visibles en el curso TOPIK, diálogos 가/나 separados, órdenes alternativos en «ordenar».
    Tipos de juego: opciones · huecos · parejas · ordenar · escribe (Inténtalo tú) · memoria (v1.2)
    Extras: velocidad de audio · bloques ocultables · etiquetas de pista ·
            onda de sonido · etiquetas de personaje en diálogos
@@ -272,6 +272,60 @@
   function pintaSonido() {
     botonesSonido.forEach(function (b) { b.textContent = sonidoOn ? '🔊' : '🔇'; b.setAttribute('aria-label', sonidoOn ? 'Silenciar sonidos' : 'Activar sonidos'); });
   }
+  /* Confeti con sonido al terminar un juego completo sin errores (mismo efecto de lectura.js) */
+  var SONIDOS_CONFETI = window.CF_SONIDOS_CONFETI || [
+    'https://files.leadconnectorhq.com/file/6b21be1208b5b4cd19ae32c3/confetti-burst.wav',
+    'https://files.leadconnectorhq.com/file/6b21be1739cad0b849b7c9aa/fanfare-for-winner.mp3'];
+  var FX = (function () {
+    var cv, cx, bits = [], raf = 0;
+    var COL = ['#7b28cd', '#ae8ce8', '#ffb3d1', '#ffd166', '#7fd3ff', '#9be7b0'];
+    function canvas() {
+      if (cv && cv.parentNode) { cv.width = innerWidth; cv.height = innerHeight; return; }
+      cv = document.createElement('canvas');
+      cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000';
+      document.body.appendChild(cv);
+      cx = cv.getContext('2d');
+      cv.width = innerWidth; cv.height = innerHeight;
+    }
+    function frame() {
+      cx.clearRect(0, 0, cv.width, cv.height);
+      bits = bits.filter(function (b) { return b.y < cv.height + 40 && b.life < 400; });
+      bits.forEach(function (b) {
+        b.life++; b.vy += 0.32; b.vx *= 0.985; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+        cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.fillStyle = b.c;
+        cx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.abs(Math.cos(b.r * 2))); cx.restore();
+      });
+      raf = bits.length ? requestAnimationFrame(frame) : 0;
+      if (!raf) cx.clearRect(0, 0, cv.width, cv.height);
+    }
+    function confetti() {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      canvas();
+      var W = cv.width, H = cv.height;
+      for (var i = 0; i < 180; i++) {
+        var left = i % 2 === 0;
+        bits.push({ x: left ? -10 : W + 10, y: H * 0.75, vx: (left ? 1 : -1) * (5 + Math.random() * 9), vy: -(10 + Math.random() * 12),
+          r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.35, w: 6 + Math.random() * 7, h: 4 + Math.random() * 5, c: COL[i % COL.length], life: 0 });
+      }
+      if (!raf) raf = requestAnimationFrame(frame);
+    }
+    return { confetti: confetti };
+  })();
+  var cacheConfeti = {};
+  function celebra() {
+    setTimeout(function () {
+      try { FX.confetti(); } catch (e) {}
+      if (!sonidoOn) return;
+      SONIDOS_CONFETI.forEach(function (url) {
+        try {
+          var a = cacheConfeti[url];
+          if (!a) { a = cacheConfeti[url] = new Audio(url); a.preload = 'auto'; }
+          a.volume = VOLUMEN; a.currentTime = 0;
+          var p = a.play(); if (p && p.catch) p.catch(function () {});
+        } catch (e) {}
+      });
+    }, 350);
+  }
   function pop(el) { el.classList.remove('cfg-pop'); void el.offsetWidth; el.classList.add('cfg-pop'); }
   function scoreBar(label) {
     var val = mk('span', '', ['0']);
@@ -312,6 +366,7 @@
             answered++;
             if (q.e) box.appendChild(mk('div', 'cfg-exp', [mk('b', '', [T.correcto + ' ']), q.e]));
             sb.set(right + ' / ' + total + (answered === total ? '  ·  ' + T.terminado : ''));
+            if (answered === total && right === total) celebra();
           } else {
             b.classList.add('cfg-bad');
             b.disabled = true;
@@ -334,7 +389,7 @@
      ========================================================= */
   function juegoHuecos(d) {
     var root = mk('div', 'cfg', [mk('p', 'cfg-help', [d.ayuda || T.tocaPalabra])]);
-    var slots = [], active = null;
+    var slots = [], active = null, limpioH = true;
     var words = [];
     // Cada frase puede ser texto ("네, 우리 [엄마]예요.") o un objeto con personaje:
     // {"q":"민호","t":"반갑습니다. 이 사람은 [엄마]예요?"}. Las líneas sin [ ] se muestran completas.
@@ -420,6 +475,7 @@
     }
     function check() {
       var ok = 0;
+      if (slots.some(function (s) { return s._chip && s.textContent !== s._answer; })) limpioH = false;
       slots.forEach(function (s) {
         if (!s._chip) return;
         if (s.textContent === s._answer) { s.classList.add('cfg-ok'); s.classList.remove('cfg-act'); s.disabled = true; ok++; }
@@ -427,7 +483,7 @@
       });
       var done = slots.filter(function (s) { return s.classList.contains('cfg-ok'); }).length;
       sb.set(done + ' / ' + slots.length);
-      if (done === slots.length) { msg.className = 'cfg-msg cfg-ok'; msg.textContent = T.terminado; suena('correcto2'); }
+      if (done === slots.length) { msg.className = 'cfg-msg cfg-ok'; msg.textContent = T.terminado; suena('correcto2'); if (limpioH) celebra(); }
       else { msg.className = 'cfg-msg cfg-bad'; msg.textContent = T.incorrecto; suena('incorrecto'); }
     }
     return root;
@@ -440,7 +496,7 @@
   function juegoParejas(d) {
     var root = mk('div', 'cfg', [mk('p', 'cfg-help', [d.ayuda || T.tocaPar])]);
     var left = mk('div', 'cfg-col'), right = mk('div', 'cfg-col');
-    var selL = null, selR = null, done = 0, total = d.pares.length;
+    var selL = null, selR = null, done = 0, total = d.pares.length, limpioP = true;
     var sb = scoreBar();
     sb.set('0 / ' + total);
     var L = d.pares.map(function (p, i) { return { t: p[0], i: i }; });
@@ -466,7 +522,9 @@
             suena('correcto2');
             done++;
             sb.set(done + ' / ' + total + (done === total ? '  ·  ' + T.terminado : ''));
+            if (done === total && limpioP) celebra();
           } else {
+            limpioP = false;
             a.classList.add('cfg-bad'); b.classList.add('cfg-bad');
             suena('incorrecto');
             setTimeout(function () { a.classList.remove('cfg-bad'); b.classList.remove('cfg-bad'); }, 600);
@@ -485,7 +543,7 @@
      ========================================================= */
   function juegoOrdenar(d) {
     var root = mk('div', 'cfg', [mk('p', 'cfg-help', [d.ayuda || T.tocaOrden])]);
-    var total = d.items.length, done = 0;
+    var total = d.items.length, done = 0, limpioO = true;
     var sb = scoreBar();
     sb.set('0 / ' + total);
     d.items.forEach(function (it, ii) {
@@ -519,7 +577,8 @@
               if (others.length) omsg.textContent = '✓ ' + T.tambien + ' ' + others.join(' / ') + (it.nota ? ' · ' + it.nota : ' · ' + T.ordenLibre);
               done++;
               sb.set(done + ' / ' + total + (done === total ? '  ·  ' + T.terminado : ''));
-            } else { ans.classList.add('cfg-bad'); suena('incorrecto'); }
+              if (done === total && limpioO) celebra();
+            } else { limpioO = false; ans.classList.add('cfg-bad'); suena('incorrecto'); }
           }
         });
         pcs.appendChild(c);
@@ -576,6 +635,7 @@
           suena('correcto1');
           msg.textContent = T.correcto + ' ' + ok[0];
           sb.set(right + ' / ' + total);
+          if (right === total) celebra();
           return;
         }
         fails++;
@@ -640,7 +700,7 @@
             a.el.disabled = b.el.disabled = true;
             found++; hechos++; suena('correcto2'); puntaje();
             if (hechos === rondas[k].length && k + 1 < rondas.length) next.style.display = '';
-            if (found === d.pares.length) root.appendChild(otra);
+            if (found === d.pares.length) { root.appendChild(otra); celebra(); }
           } else {
             bloqueo = true; suena('incorrecto'); puntaje();
             a.el.classList.add('cfg-bad'); b.el.classList.add('cfg-bad');
@@ -900,7 +960,7 @@
   var timer;
   var obs = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(run, 300); });
   function start() {
-    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.2.0');
+    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.3.0');
     run();
     obs.observe(document.body, { childList: true, subtree: true });
   }
