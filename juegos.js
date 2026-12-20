@@ -1,7 +1,7 @@
 /* =========================================================
    Coreanófilos — Mini juegos para las páginas del curso (GHL)
    Archivo alojado en GitHub (coreanofilos/ghl-scripts) y cargado por jsDelivr.
-   Versión 1.3.0 (2026-12-21): confeti con sonido al terminar un juego sin errores. 1.2.0: juego de memoria. 1.1.0: verde/rojo visibles en el curso TOPIK, diálogos 가/나 separados, órdenes alternativos en «ordenar».
+   Versión 1.3.1 (2026-12-21): aparición al bajar más visible. 1.3.0: confeti con sonido al terminar un juego sin errores. 1.2.0: juego de memoria. 1.1.0: verde/rojo visibles en el curso TOPIK, diálogos 가/나 separados, órdenes alternativos en «ordenar».
    Tipos de juego: opciones · huecos · parejas · ordenar · escribe (Inténtalo tú) · memoria (v1.2)
    Extras: velocidad de audio · bloques ocultables · etiquetas de pista ·
            onda de sonido · etiquetas de personaje en diálogos
@@ -179,7 +179,7 @@
       '.cfg-score-r{display:flex;align-items:center;gap:10px}',
       '.cfg-snd{border:none;background:rgba(255,255,255,.14);border-radius:999px;width:30px;height:30px;padding:0;font-size:15px;line-height:30px;cursor:pointer}',
       '.cfg-snd:hover{background:rgba(255,255,255,.26)}',
-      '.cfg-rv{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}',
+      '.cfg-rv{opacity:0;transform:translateY(38px) scale(.97);transition:opacity .85s ease,transform .85s cubic-bezier(.16,.84,.3,1)}',
       '.cfg-rv.cfg-rv-in{opacity:1;transform:none}',
       '@media (prefers-reduced-motion:reduce){.cfg-rv{opacity:1!important;transform:none!important;transition:none!important}}',
       '.cfg-mem-head{margin:0 0 10px;font-weight:700;color:#4a1a85}',
@@ -927,10 +927,10 @@
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
         var el = en.target;
-        el.style.transitionDelay = Math.min(n++ * 70, 350) + 'ms';
+        el.style.transitionDelay = Math.min(n++ * 120, 600) + 'ms';
         el.classList.add('cfg-rv-in');
         revObs.unobserve(el);
-        setTimeout(function () { el.style.transitionDelay = ''; }, 1200);
+        setTimeout(function () { el.style.transitionDelay = ''; }, 1600);
       });
     }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
     var sel = document.querySelectorAll('div[style*="backdrop-filter"], div[style*="border-radius:14px"], div[style*="border-radius: 14px"], .cfg-q, .cfg-ord, .cfg-esc-row');
@@ -960,7 +960,7 @@
   var timer;
   var obs = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(run, 300); });
   function start() {
-    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.3.0');
+    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.3.1');
     run();
     obs.observe(document.body, { childList: true, subtree: true });
   }
