@@ -1,6 +1,7 @@
 /* =========================================================
    Coreanófilos — Mini juegos para las páginas del curso (GHL)
    Archivo alojado en GitHub (coreanofilos/ghl-scripts) y cargado por jsDelivr.
+   Versión 1.1.0 (2026-12-21): verde/rojo visibles en el curso TOPIK, diálogos 가/나 separados, órdenes alternativos en «ordenar».
    Tipos de juego: opciones · huecos · parejas · ordenar · escribe (Inténtalo tú)
    Extras: velocidad de audio · bloques ocultables · etiquetas de pista ·
            onda de sonido · etiquetas de personaje en diálogos
@@ -30,9 +31,20 @@
     escribe: 'Escribe la respuesta con tu teclado y presiona Enter o «Revisar».',
     escribeVacio: 'Escribe tu respuesta primero.',
     verRespuesta: 'Ver respuesta',
-    respuesta: 'Respuesta:'
+    respuesta: 'Respuesta:',
+    tambien: 'También es correcto:',
+    ordenLibre: 'En coreano este orden puede cambiar.'
   };
   var VELOCIDADES = [0.75, 1];
+  /* Sonidos (v1.1): correcto1 = preguntas (opciones, Jefe final, preguntas TOPIK, Inténtalo tú);
+     correcto2 = mini juegos (parejas, huecos, ordenar, memoria); incorrecto = cualquier error.
+     window.CF_SONIDOS puede reemplazar estas direcciones. */
+  var SONIDOS = window.CF_SONIDOS || {
+    correcto1: 'https://cdn.jsdelivr.net/gh/coreanofilos/ghl-scripts@main/sonidos/correcto1.mp3',
+    correcto2: 'https://cdn.jsdelivr.net/gh/coreanofilos/ghl-scripts@main/sonidos/correcto2.mp3',
+    incorrecto: 'https://cdn.jsdelivr.net/gh/coreanofilos/ghl-scripts@main/sonidos/incorrecto.mp3'
+  };
+  var VOLUMEN = 0.6;
   /* ----------------------------------------------- */
 
   var C = { ink: '#1E1B4B', teal: '#14B8A6', tealDark: '#0F766E', tealSoft: '#CCFBF1', ok: '#15803D', okSoft: '#DCFCE7', bad: '#B91C1C', badSoft: '#FEE2E2', ko: '#312E81' };
@@ -144,7 +156,34 @@
       'html.cfg-topik .cfg-btn.cfg-sec{background:#fff;color:#4a1a85;border-color:rgba(123,40,205,.3)}',
       'html.cfg-topik .cfg-esc-in{border-color:rgba(123,40,205,.25);background:rgba(255,255,255,.9)}',
       'html.cfg-topik .cfg-esc-in:focus{border-color:#7b28cd;box-shadow:0 0 0 3px rgba(123,40,205,.15)}',
-      'html.cfg-topik .cfg-esc-ver{color:#4a1a85}'
+      'html.cfg-topik .cfg-esc-ver{color:#4a1a85}',
+      /* v1.1: el verde (correcto) y el rojo (incorrecto) siempre ganan */
+      'html.cfg-topik .cfg-opt.cfg-ok,html.cfg-topik .cfg-card.cfg-ok,.cfg .cfg-opt.cfg-ok,.cfg .cfg-card.cfg-ok{border:1px solid rgba(21,128,61,.28)!important;background:rgba(220,252,231,.65)!important;color:#166534!important;font-weight:800;opacity:1!important}',
+      'html.cfg-topik .cfg-opt.cfg-bad,html.cfg-topik .cfg-card.cfg-bad,.cfg .cfg-opt.cfg-bad,.cfg .cfg-card.cfg-bad{border:1px solid rgba(185,28,28,.25)!important;background:rgba(254,226,226,.6)!important;color:#991B1B!important}',
+      '.cfg .cfg-opt.cfg-ok::after,.cfg .cfg-card.cfg-ok::after{content:"  ✓";color:#15803D;font-weight:900}',
+      '.cfg .cfg-opt.cfg-bad::after{content:"  ✗";color:#B91C1C;font-weight:900}',
+      '.cfg .cfg-card.cfg-bad{animation:cfgShake .4s}',
+      'html.cfg-topik .cfg-slot.cfg-ok,.cfg .cfg-slot.cfg-ok{border:1px solid rgba(21,128,61,.28)!important;background:rgba(220,252,231,.65)!important;color:#166534!important}',
+      'html.cfg-topik .cfg-slot.cfg-bad,.cfg .cfg-slot.cfg-bad{border:1px solid rgba(185,28,28,.25)!important;background:rgba(254,226,226,.6)!important;color:#991B1B!important}',
+      'html.cfg-topik .cfg-ans.cfg-ok,.cfg .cfg-ans.cfg-ok{border:1px solid rgba(21,128,61,.28)!important;background:rgba(220,252,231,.6)!important}',
+      'html.cfg-topik .cfg-ans.cfg-bad,.cfg .cfg-ans.cfg-bad{border:1px solid rgba(185,28,28,.25)!important;background:rgba(254,226,226,.55)!important}',
+      'html.cfg-topik .cfg-exp,.cfg .cfg-exp{background:rgba(220,252,231,.55)!important}',
+      'html.cfg-topik .cfg-exp b,.cfg .cfg-exp b{color:#15803D!important}',
+      '.cfg-q.cfg-q-ok{box-shadow:inset 3px 0 0 rgba(21,128,61,.35),0 4px 16px rgba(40,30,60,.05)!important}',
+      '.cfg-score-r{display:flex;align-items:center;gap:10px}',
+      '.cfg-snd{border:none;background:rgba(255,255,255,.14);border-radius:999px;width:30px;height:30px;padding:0;font-size:15px;line-height:30px;cursor:pointer}',
+      '.cfg-snd:hover{background:rgba(255,255,255,.26)}',
+      '.cfg-rv{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}',
+      '.cfg-rv.cfg-rv-in{opacity:1;transform:none}',
+      '@media (prefers-reduced-motion:reduce){.cfg-rv{opacity:1!important;transform:none!important;transition:none!important}}',
+      '.cfg-ord-msg{margin:8px 0 0;font-size:.9em;font-weight:700;color:#15803D}',
+      '.cfg-ord-msg:empty{display:none}',
+      /* v1.1: diálogos 가 / 나 en líneas separadas y con color */
+      '.cfg-dlg{display:flex;flex-direction:column;gap:6px;margin:8px 0 10px}',
+      '.cfg-dlg-row{display:flex;align-items:baseline;gap:8px;line-height:1.9}',
+      '.cfg-spk{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:7px;font-size:.8em;font-weight:800;color:#fff;line-height:1}',
+      '.cfg-spk-a{background:#7b28cd}.cfg-spk-b{background:#2a1747}',
+      '.cfg-blank{display:inline-block;min-width:68px;height:1.5em;margin:0 4px;vertical-align:middle;border:1.5px dashed rgba(123,40,205,.55);border-radius:7px;background:rgba(123,40,205,.07)}'
     ].join('\n');
     var s = document.createElement('style');
     s.id = 'cfg-css';
@@ -179,10 +218,53 @@
     do { s = shuffle(a); n++; } while (s.join('\u0001') === a.join('\u0001') && n < 20);
     return s;
   }
+  /* v1.1: detecta "… 가: … 나: …" y lo separa en dos hablantes */
+  function splitDlg(t) {
+    var m = /^([\s\S]*?)\s*가:\s*([\s\S]*?)\s*나:\s*([\s\S]*)$/.exec(String(t || ''));
+    if (m) return { pre: m[1], a: m[2], b: m[3] };
+    var m1 = /^([\s\S]*?)\s*가:\s*([\s\S]*)$/.exec(String(t || ''));
+    return m1 ? { pre: m1[1], a: m1[2], b: null } : null;
+  }
+  function blanks(t) { // "( )" → caja punteada visible
+    var out = [], parts = String(t).split(/\(\s*\)/);
+    parts.forEach(function (x, i) { if (i) out.push(mk('span', 'cfg-blank')); if (x) out.push(x); });
+    return out;
+  }
+  function dlgRow(who, kids) {
+    var row = mk('div', 'cfg-dlg-row' + (who === '나' ? ' cfg-row-b' : ''), [mk('span', 'cfg-spk ' + (who === '가' ? 'cfg-spk-a' : 'cfg-spk-b'), [who])]);
+    var body = mk('div', 'cfg-dlg-txt');
+    kids.forEach(function (k) { (typeof k === 'string' ? blanks(k) : [k]).forEach(function (n) { body.appendChild(typeof n === 'string' ? document.createTextNode(n) : n); }); });
+    row.appendChild(body);
+    return row;
+  }
+  var sonidoOn = true;
+  try { sonidoOn = localStorage.getItem('cfgSonido') !== 'off'; } catch (e) {}
+  var cacheAudio = {};
+  function suena(k) {
+    if (!sonidoOn || !SONIDOS[k]) return;
+    try {
+      var a = cacheAudio[k];
+      if (!a) { a = cacheAudio[k] = new Audio(SONIDOS[k]); a.preload = 'auto'; }
+      a.volume = VOLUMEN;
+      a.currentTime = 0;
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    } catch (e) {}
+  }
+  var botonesSonido = [];
+  function pintaSonido() {
+    botonesSonido.forEach(function (b) { b.textContent = sonidoOn ? '🔊' : '🔇'; b.setAttribute('aria-label', sonidoOn ? 'Silenciar sonidos' : 'Activar sonidos'); });
+  }
   function pop(el) { el.classList.remove('cfg-pop'); void el.offsetWidth; el.classList.add('cfg-pop'); }
   function scoreBar(label) {
     var val = mk('span', '', ['0']);
-    var bar = mk('div', 'cfg-score', [mk('div', '', [label || T.puntaje]), mk('div', '', [val])]);
+    var snd = btn('cfg-snd', '🔊', function () {
+      sonidoOn = !sonidoOn;
+      try { localStorage.setItem('cfgSonido', sonidoOn ? 'on' : 'off'); } catch (e) {}
+      pintaSonido();
+    });
+    botonesSonido.push(snd); pintaSonido();
+    var bar = mk('div', 'cfg-score', [mk('div', '', [label || T.puntaje]), mk('div', 'cfg-score-r', [val, snd])]);
     return { el: bar, set: function (t) { val.textContent = t; pop(val); } };
   }
 
@@ -196,12 +278,18 @@
     var sb = scoreBar();
     sb.set('0 / ' + total);
     d.preguntas.forEach(function (q, qi) {
-      var box = mk('div', 'cfg-q', [mk('p', 'cfg-q-t', [(qi + 1) + '. ' + q.p])]);
+      var dq = splitDlg(q.p), box;
+      if (dq) {
+        box = mk('div', 'cfg-q', [mk('p', 'cfg-q-t', [(qi + 1) + '. ' + (dq.pre || '')])]);
+        box.appendChild(mk('div', 'cfg-dlg', dq.b === null ? [dlgRow('가', [dq.a])] : [dlgRow('가', [dq.a]), dlgRow('나', [dq.b])]));
+      } else box = mk('div', 'cfg-q', [mk('p', 'cfg-q-t', [(qi + 1) + '. '].concat(blanks(q.p)))]);
       var opts = [];
       q.o.forEach(function (text, oi) {
         var b = btn('cfg-opt', text, function () {
           if (oi === q.c) {
             b.classList.add('cfg-ok');
+            box.classList.add('cfg-q-ok');
+            suena('correcto1');
             opts.forEach(function (x) { x.disabled = true; });
             if (!box.getAttribute('data-miss')) right++;
             answered++;
@@ -211,6 +299,7 @@
             b.classList.add('cfg-bad');
             b.disabled = true;
             box.setAttribute('data-miss', '1');
+            suena('incorrecto');
           }
         });
         opts.push(b);
@@ -244,6 +333,21 @@
       } else if (!withWho) {
         line.appendChild(document.createTextNode((fi + 1) + '. '));
       }
+      var dh = (typeof f === 'string') ? splitDlg(txt) : null;
+      if (dh && dh.b !== null) {
+        if (dh.pre) line.appendChild(document.createTextNode(dh.pre + ' '));
+        var dl = mk('div', 'cfg-dlg');
+        var ra = mk('div', ''), rb = mk('div', '');
+        fill(ra, dh.a); fill(rb, dh.b);
+        dl.appendChild(dlgRow('가', [ra])); dl.appendChild(dlgRow('나', [rb]));
+        line.appendChild(dl);
+        root.appendChild(line);
+        return;
+      }
+      fill(line, txt);
+      root.appendChild(line);
+    });
+    function fill(line, txt) {
       var parts = txt.split(/\[([^\]]+)\]/);
       parts.forEach(function (p, pi) {
         if (pi % 2 === 0) { if (p) line.appendChild(document.createTextNode(p)); return; }
@@ -257,8 +361,7 @@
         words.push(p);
         line.appendChild(s);
       });
-      root.appendChild(line);
-    });
+    }
     var bank = mk('div', 'cfg-bank');
     shuffle(words.concat(d.extra || [])).forEach(function (w) {
       var c = btn('cfg-chip', w, function () {
@@ -307,8 +410,8 @@
       });
       var done = slots.filter(function (s) { return s.classList.contains('cfg-ok'); }).length;
       sb.set(done + ' / ' + slots.length);
-      if (done === slots.length) { msg.className = 'cfg-msg cfg-ok'; msg.textContent = T.terminado; }
-      else { msg.className = 'cfg-msg cfg-bad'; msg.textContent = T.incorrecto; }
+      if (done === slots.length) { msg.className = 'cfg-msg cfg-ok'; msg.textContent = T.terminado; suena('correcto2'); }
+      else { msg.className = 'cfg-msg cfg-bad'; msg.textContent = T.incorrecto; suena('incorrecto'); }
     }
     return root;
   }
@@ -343,10 +446,12 @@
           if (a._i === b._i) {
             a.classList.add('cfg-ok'); b.classList.add('cfg-ok');
             a.disabled = b.disabled = true;
+            suena('correcto2');
             done++;
             sb.set(done + ' / ' + total + (done === total ? '  ·  ' + T.terminado : ''));
           } else {
             a.classList.add('cfg-bad'); b.classList.add('cfg-bad');
+            suena('incorrecto');
             setTimeout(function () { a.classList.remove('cfg-bad'); b.classList.remove('cfg-bad'); }, 600);
           }
         }
@@ -388,17 +493,24 @@
           ans.appendChild(a);
           if (placed.length === it.piezas.length) {
             var got = placed.map(function (x) { return x.textContent; }).join(' ');
-            if (got === it.piezas.join(' ')) {
+            var main = it.piezas.join(' ');
+            var alts = (it.alts || []).map(function (a) { return Array.isArray(a) ? a.join(' ') : a; });
+            if (got === main || alts.indexOf(got) !== -1) {
               ans.classList.add('cfg-ok');
+              suena('correcto2');
+              var others = [main].concat(alts).filter(function (x) { return x !== got; });
+              if (others.length) omsg.textContent = '✓ ' + T.tambien + ' ' + others.join(' / ') + (it.nota ? ' · ' + it.nota : ' · ' + T.ordenLibre);
               done++;
               sb.set(done + ' / ' + total + (done === total ? '  ·  ' + T.terminado : ''));
-            } else ans.classList.add('cfg-bad');
+            } else { ans.classList.add('cfg-bad'); suena('incorrecto'); }
           }
         });
         pcs.appendChild(c);
       });
+      var omsg = mk('p', 'cfg-ord-msg');
       box.appendChild(ans);
       box.appendChild(pcs);
+      box.appendChild(omsg);
       root.appendChild(box);
     });
     root.appendChild(sb.el);
@@ -444,11 +556,13 @@
           inp.disabled = true; check.disabled = true;
           row.classList.add('cfg-ok');
           msg.classList.add('cfg-ok');
+          suena('correcto1');
           msg.textContent = T.correcto + ' ' + ok[0];
           sb.set(right + ' / ' + total);
           return;
         }
         fails++;
+        suena('incorrecto');
         row.classList.remove('cfg-bad'); void row.offsetWidth; row.classList.add('cfg-bad');
         msg.classList.add('cfg-bad');
         msg.textContent = d.pista || T.incorrecto;
@@ -666,9 +780,40 @@
   // Curso Preparación TOPIK: los juegos usan el estilo de vidrio y morado
   var CURSO_TOPIK = 'd4ca0d12-71eb-47d5-9300-d5286bd7bede';
   function marcarCurso() {
-    var topik = location.href.indexOf(CURSO_TOPIK) !== -1;
+    var topik = !!window.CF_FORZAR_TOPIK || location.href.indexOf(CURSO_TOPIK) !== -1;
     if (document.documentElement.classList.contains('cfg-topik') !== topik)
       document.documentElement.classList.toggle('cfg-topik', topik);
+  }
+
+  /* Aparición suave al hacer scroll (v1.1). Solo esconde lo que está debajo de la pantalla;
+     si algo falla, el contenido se queda visible. */
+  var revObs = null;
+  function buildReveal() {
+    if (!window.IntersectionObserver) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!revObs) revObs = new IntersectionObserver(function (entries) {
+      var n = 0;
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var el = en.target;
+        el.style.transitionDelay = Math.min(n++ * 70, 350) + 'ms';
+        el.classList.add('cfg-rv-in');
+        revObs.unobserve(el);
+        setTimeout(function () { el.style.transitionDelay = ''; }, 1200);
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+    var sel = document.querySelectorAll('div[style*="backdrop-filter"], div[style*="border-radius:14px"], div[style*="border-radius: 14px"], .cfg-q, .cfg-ord, .cfg-esc-row');
+    var h = window.innerHeight || 800;
+    Array.prototype.forEach.call(sel, function (el) {
+      if (el.getAttribute('data-cfg-rv')) return;
+      el.setAttribute('data-cfg-rv', '1');
+      if (el.closest && el.closest('.cfg-rv')) return; // no animar dentro de algo que ya se anima
+      var r = el.getBoundingClientRect();
+      if (r.top < h) return; // lo que ya se ve no se toca
+      if (r.height > h * 0.7) return; // las secciones largas no se mueven enteras: se animan sus tarjetas
+      el.classList.add('cfg-rv');
+      revObs.observe(el);
+    });
   }
 
   function run() {
@@ -678,6 +823,7 @@
     try { buildToggles(); } catch (e) { console.warn('[Coreanófilos juegos] ocultables', e); }
     try { buildDecor(); } catch (e) { console.warn('[Coreanófilos juegos] decoración', e); }
     try { buildSpeed(); } catch (e) { console.warn('[Coreanófilos juegos] audio', e); }
+    try { buildReveal(); } catch (e) { console.warn('[Coreanófilos juegos] scroll', e); }
   }
 
   var timer;
