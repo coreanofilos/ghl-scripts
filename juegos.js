@@ -1,8 +1,8 @@
 /* =========================================================
    Coreanófilos — Mini juegos para las páginas del curso (GHL)
    Archivo alojado en GitHub (coreanofilos/ghl-scripts) y cargado por jsDelivr.
-   Versión 1.1.0 (2026-12-21): verde/rojo visibles en el curso TOPIK, diálogos 가/나 separados, órdenes alternativos en «ordenar».
-   Tipos de juego: opciones · huecos · parejas · ordenar · escribe (Inténtalo tú)
+   Versión 1.2.0 (2026-12-21): juego de memoria. 1.1.0: verde/rojo visibles en el curso TOPIK, diálogos 가/나 separados, órdenes alternativos en «ordenar».
+   Tipos de juego: opciones · huecos · parejas · ordenar · escribe (Inténtalo tú) · memoria (v1.2)
    Extras: velocidad de audio · bloques ocultables · etiquetas de pista ·
            onda de sonido · etiquetas de personaje en diálogos
    Cómo se marca el contenido en la lección (GHL conserva clases y data-*):
@@ -33,7 +33,13 @@
     verRespuesta: 'Ver respuesta',
     respuesta: 'Respuesta:',
     tambien: 'También es correcto:',
-    ordenLibre: 'En coreano este orden puede cambiar.'
+    ordenLibre: 'En coreano este orden puede cambiar.',
+    memoria: 'Voltea dos cartas: busca cada palabra coreana con su significado.',
+    ronda: 'Ronda',
+    deRonda: 'de',
+    intentos: 'Intentos',
+    sigRonda: 'Siguiente ronda',
+    otraVez: 'Jugar otra vez'
   };
   var VELOCIDADES = [0.75, 1];
   /* Sonidos (v1.1): correcto1 = preguntas (opciones, Jefe final, preguntas TOPIK, Inténtalo tú);
@@ -176,10 +182,21 @@
       '.cfg-rv{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}',
       '.cfg-rv.cfg-rv-in{opacity:1;transform:none}',
       '@media (prefers-reduced-motion:reduce){.cfg-rv{opacity:1!important;transform:none!important;transition:none!important}}',
+      '.cfg-mem-head{margin:0 0 10px;font-weight:700;color:#4a1a85}',
+      '.cfg-mem-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}',
+      '.cfg-mem-card{height:76px;border:1px solid rgba(123,40,205,.18);border-radius:14px;cursor:pointer;font:inherit;font-weight:700;font-size:1.05em;color:#2a1747;padding:6px;word-break:keep-all;line-height:1.25;background:linear-gradient(135deg,#7b28cd,#4a1a85);box-shadow:0 3px 10px rgba(40,30,60,.12);transition:background .2s,transform .15s}',
+      '.cfg-mem-card:hover:not([disabled]):not(.cfg-open){transform:translateY(-2px)}',
+      '.cfg-mem-card.cfg-open{background:rgba(255,255,255,.95)}',
+      '.cfg-mem-card:not(.cfg-open):not(.cfg-ok)::before{content:"?";color:rgba(255,255,255,.45);font-size:1.6em;font-weight:800}',
+      '.cfg-mem-card.cfg-mem-es{font-weight:500;font-size:.92em}',
+      '.cfg .cfg-mem-card.cfg-ok{border:1px solid rgba(21,128,61,.28);background:rgba(220,252,231,.75);color:#166534;cursor:default}',
+      '.cfg .cfg-mem-card.cfg-bad{border:1px solid rgba(185,28,28,.25);background:rgba(254,226,226,.7);color:#991B1B}',
+      '@media (max-width:640px){.cfg-mem-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.cfg-mem-card{height:64px;font-size:.9em}}',
       '.cfg-ord-msg{margin:8px 0 0;font-size:.9em;font-weight:700;color:#15803D}',
       '.cfg-ord-msg:empty{display:none}',
       /* v1.1: diálogos 가 / 나 en líneas separadas y con color */
       '.cfg-dlg{display:flex;flex-direction:column;gap:6px;margin:8px 0 10px}',
+      '.cfg-line>.cfg-dlg{display:inline-flex;vertical-align:top;margin:0 0 4px}',
       '.cfg-dlg-row{display:flex;align-items:baseline;gap:8px;line-height:1.9}',
       '.cfg-spk{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:7px;font-size:.8em;font-weight:800;color:#fff;line-height:1}',
       '.cfg-spk-a{background:#7b28cd}.cfg-spk-b{background:#2a1747}',
@@ -588,7 +605,61 @@
     return root;
   }
 
-  var JUEGOS = { opciones: juegoOpciones, huecos: juegoHuecos, parejas: juegoParejas, ordenar: juegoOrdenar, escribe: juegoEscribe };
+  /* =========================================================
+     6) MEMORIA — voltear cartas (palabra coreana ↔ significado)
+     datos: {"tipo":"memoria","pares":[["취미","pasatiempo"], …],"porRonda":10}
+     Con más de «porRonda» pares (10 por defecto) se juega en rondas.
+     ========================================================= */
+  function juegoMemoria(d) {
+    var root = mk('div', 'cfg cfg-mem', [mk('p', 'cfg-help', [d.ayuda || T.memoria])]);
+    var por = d.porRonda || 10, rondas = [];
+    for (var i = 0; i < d.pares.length; i += por) rondas.push(d.pares.slice(i, i + por));
+    var head = mk('p', 'cfg-mem-head');
+    var grid = mk('div', 'cfg-mem-grid');
+    var next = btn('cfg-btn', T.sigRonda, function () { ronda(r + 1); });
+    var sb = scoreBar(), r = 0, found = 0, tries = 0;
+    root.appendChild(head); root.appendChild(grid); root.appendChild(next); root.appendChild(sb.el);
+    function puntaje() { sb.set(found + ' / ' + d.pares.length + '  ·  ' + T.intentos + ': ' + tries + (found === d.pares.length ? '  ·  ' + T.terminado : '')); }
+    function ronda(k) {
+      r = k; grid.innerHTML = ''; next.style.display = 'none';
+      head.textContent = rondas.length > 1 ? T.ronda + ' ' + (k + 1) + ' ' + T.deRonda + ' ' + rondas.length : '';
+      head.style.display = rondas.length > 1 ? '' : 'none';
+      var cartas = [];
+      rondas[k].forEach(function (p, pi) { cartas.push({ t: p[0], i: pi, ko: true }); cartas.push({ t: p[1], i: pi, ko: false }); });
+      var abiertas = [], bloqueo = false, hechos = 0;
+      shuffle(cartas).forEach(function (c) {
+        var el = btn('cfg-mem-card', '', function () {
+          if (bloqueo || el.classList.contains('cfg-open') || el.classList.contains('cfg-ok')) return;
+          el.classList.add('cfg-open'); el.textContent = c.t; pop(el);
+          abiertas.push({ el: el, c: c });
+          if (abiertas.length < 2) return;
+          tries++;
+          var a = abiertas[0], b = abiertas[1]; abiertas = [];
+          if (a.c.i === b.c.i && a.c.ko !== b.c.ko) {
+            a.el.classList.add('cfg-ok'); b.el.classList.add('cfg-ok');
+            a.el.disabled = b.el.disabled = true;
+            found++; hechos++; suena('correcto2'); puntaje();
+            if (hechos === rondas[k].length && k + 1 < rondas.length) next.style.display = '';
+            if (found === d.pares.length) root.appendChild(otra);
+          } else {
+            bloqueo = true; suena('incorrecto'); puntaje();
+            a.el.classList.add('cfg-bad'); b.el.classList.add('cfg-bad');
+            setTimeout(function () {
+              [a.el, b.el].forEach(function (x) { x.classList.remove('cfg-open', 'cfg-bad'); x.textContent = ''; });
+              bloqueo = false;
+            }, 1000);
+          }
+        });
+        if (c.ko) el.setAttribute('lang', 'ko'); else el.classList.add('cfg-mem-es');
+        grid.appendChild(el);
+      });
+    }
+    var otra = btn('cfg-btn cfg-sec', T.otraVez, function () { found = 0; tries = 0; if (otra.parentNode) otra.parentNode.removeChild(otra); puntaje(); ronda(0); });
+    puntaje(); ronda(0);
+    return root;
+  }
+
+  var JUEGOS = { memoria: juegoMemoria, opciones: juegoOpciones, huecos: juegoHuecos, parejas: juegoParejas, ordenar: juegoOrdenar, escribe: juegoEscribe };
 
   /* ---------- lectura de datos ---------- */
   // El editor de GHL parte las líneas largas: se normalizan los espacios antes de leer
@@ -829,7 +900,7 @@
   var timer;
   var obs = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(run, 300); });
   function start() {
-    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.1.0');
+    console.log('[Coreanófilos] Mini juegos cargados ✅ v1.2.0');
     run();
     obs.observe(document.body, { childList: true, subtree: true });
   }
