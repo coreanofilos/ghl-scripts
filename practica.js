@@ -1,9 +1,10 @@
-/* Coreanófilos: práctica de las sesiones (GHL). v1.5.0
+/* Coreanófilos: práctica de las sesiones (GHL). v1.6.0
    Archivo en GitHub (coreanofilos/ghl-scripts), cargado por jsDelivr.
    Marca en la lección: <p style="display:none;">CF-PRACTICA {json}</p>
    Tipos: audio · video · mapa · elige · silabas · arma · suma · puntaje
    audio: un solo MP3 con todos los sonidos: {url, t:{palabra:[inicio, fin]}}. Sin audio, suena la voz del equipo.
    Celebración: un ping en cada respuesta correcta; confeti y fanfarria (los de la lectura) al tener bien todo un juego, a la primera o después de corregir los errores.
+   Reproductor propio: viste también los <video controls> puestos con el editor de GHL dentro de la lección.
    En el JSON no van los signos menor que, & ni comillas curvas. */
 (function () {
   if (window.__cfPractica) return;
@@ -173,6 +174,102 @@
     return s;
   }
 
+  /* ---------- reproductor de video ----------
+     Los controles van debajo de la imagen, en la misma tarjeta de los juegos, y nunca la tapan. */
+  var ICONOS = {
+    play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/>',
+    pausa: '<path d="M8 5v14M16 5v14" stroke-width="3.4"/>',
+    otra: '<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M7.2 2.8v4h4"/>',
+    voz: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 8.8a4.5 4.5 0 0 1 0 6.4M18 6.3a8 8 0 0 1 0 11.4"/>',
+    mudo: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>',
+    grande: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    chico: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'
+  };
+  function icono(b, n) { b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONOS[n] + '</svg>'; }
+  function reloj2(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  var videos = [];
+  function reproductor(v, hueco) {
+    v.controls = false; v.removeAttribute('controls'); v.setAttribute('playsinline', '');
+    if (v.preload === 'none') v.preload = 'metadata';
+    videos.push(v);
+    function alternar() { if (v.paused || v.ended) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }
+    var tapa = boton('tapa', null, alternar), circulo = mk('span', 'circulo');
+    icono(circulo, 'play'); tapa.appendChild(circulo); tapa.setAttribute('aria-label', 'Ver el video');
+    var pantalla = mk('div', 'pantalla', [hueco, tapa]);
+    pantalla.addEventListener('click', alternar);
+    var bPlay = boton('ctl play', null, alternar);
+    var bAtras = boton('ctl atras', '−10 s', function () { v.currentTime = Math.max(0, v.currentTime - 10); });
+    bAtras.setAttribute('aria-label', 'Volver 10 segundos');
+    var linea = mk('input', 'linea'); linea.type = 'range'; linea.min = 0; linea.max = 1000; linea.step = 1; linea.value = 0;
+    linea.setAttribute('aria-label', 'Avance del video');
+    var tiempo = mk('span', 'tiempo', '0:00');
+    var VEL = [1, 1.25, 1.5, 0.75], bVel = boton('ctl vel', '1×', function () {
+      var k = VEL[(VEL.indexOf(v.playbackRate) + 1) % VEL.length];
+      v.playbackRate = k; bVel.textContent = String(k).replace('.', ',') + '×'; bVel.setAttribute('aria-label', 'Velocidad ' + bVel.textContent);
+    });
+    bVel.setAttribute('aria-label', 'Velocidad 1×');
+    var bVoz = boton('ctl voz', null, function () { v.muted = !v.muted; });
+    var tarjeta = mk('div', 'repro');
+    var bFull = boton('ctl', null, function () {
+      var d = document, abierto = d.fullscreenElement || d.webkitFullscreenElement;
+      if (abierto) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+      var f = tarjeta.requestFullscreen || tarjeta.webkitRequestFullscreen;
+      if (f) { var p = f.call(tarjeta); if (p && p.catch) p.catch(function () {}); } else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+    });
+    tarjeta.appendChild(pantalla);
+    tarjeta.appendChild(mk('div', 'mandos', [bPlay, bAtras, linea, tiempo, bVel, bVoz, bFull]));
+    var moviendo = false;
+    function pintar() {
+      var d = isFinite(v.duration) ? v.duration : 0;
+      if (!moviendo) linea.value = d ? Math.round(1000 * v.currentTime / d) : 0;
+      linea.style.setProperty('--p', linea.value / 10 + '%');
+      var t = reloj2(moviendo ? d * linea.value / 1000 : v.currentTime) + (d ? ' / ' + reloj2(d) : '');
+      tiempo.textContent = t; linea.setAttribute('aria-valuetext', t);
+    }
+    function estado() {
+      var va = !v.paused && !v.ended;
+      icono(bPlay, va ? 'pausa' : 'play'); bPlay.setAttribute('aria-label', va ? 'Pausar' : 'Ver el video');
+      if (va) tapa.hidden = true;
+    }
+    function sonido() { icono(bVoz, v.muted ? 'mudo' : 'voz'); bVoz.setAttribute('aria-label', v.muted ? 'Activar el sonido' : 'Quitar el sonido'); }
+    function pantallaGrande() {
+      var g = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      icono(bFull, g ? 'chico' : 'grande'); bFull.setAttribute('aria-label', g ? 'Salir de pantalla completa' : 'Pantalla completa');
+    }
+    linea.addEventListener('input', function () { moviendo = true; if (isFinite(v.duration)) v.currentTime = v.duration * linea.value / 1000; pintar(); });
+    linea.addEventListener('change', function () { moviendo = false; pintar(); });
+    v.addEventListener('timeupdate', pintar); v.addEventListener('loadedmetadata', pintar); v.addEventListener('durationchange', pintar);
+    v.addEventListener('play', function () { videos.forEach(function (o) { if (o !== v) o.pause(); }); estado(); });
+    v.addEventListener('pause', estado);
+    v.addEventListener('ended', function () { estado(); icono(circulo, 'otra'); tapa.setAttribute('aria-label', 'Ver otra vez'); tapa.hidden = false; });
+    v.addEventListener('volumechange', sonido);
+    document.addEventListener('fullscreenchange', pantallaGrande); document.addEventListener('webkitfullscreenchange', pantallaGrande);
+    pintar(); estado(); sonido(); pantallaGrande();
+    return tarjeta;
+  }
+  // Videos puestos con el editor de GHL: se cambian solo si están dentro de una lección con CF-PRACTICA
+  function vestirVideos() {
+    var ps = [].filter.call(document.querySelectorAll('p'), function (p) { return p.__cf; });
+    if (!ps.length) return;
+    var raiz = ps[0].parentElement, ultimo = ps[ps.length - 1];
+    while (raiz.parentElement && (!raiz.contains(ultimo) || raiz === ps[0].parentElement)) raiz = raiz.parentElement;
+    [].forEach.call(raiz.querySelectorAll('video'), function (v) {
+      if (v.__cf || !v.controls) return;
+      v.__cf = true;
+      var c = v, h = document.createElement('div');
+      while (c.parentElement !== raiz && !c.parentElement.textContent.trim() && c.parentElement.querySelectorAll('video,img,iframe').length === 1) c = c.parentElement;
+      c.parentElement.insertBefore(h, c);
+      if (c !== v) c.style.display = 'none';
+      h.style.cssText = 'display:block;width:100%;margin:22px 0 36px';
+      var sr = h.attachShadow({ mode: 'open' }), st = document.createElement('style');
+      st.textContent = CSS; sr.appendChild(st);
+      v.removeAttribute('width'); v.removeAttribute('height');
+      v.style.cssText = 'display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;object-fit:contain;background:transparent';
+      h.appendChild(v);
+      sr.appendChild(mk('div', 'caja', reproductor(v, document.createElement('slot'))));
+    });
+  }
+
   var CSS = [
     ':host{all:initial;display:block}',
     '*{box-sizing:border-box;min-width:0}',
@@ -199,7 +296,21 @@
     '.op.ko{font-size:34px;line-height:1.1}',
     '.opc.largas{flex-direction:column}.opc.largas .op{flex:none;text-align:left;padding:14px 24px;font-size:17px;font-weight:600;border-radius:28px}',
     '.op.foto{flex:1 1 130px;border-radius:26px;padding:14px;display:grid;place-items:center}.dib{display:block}.dib svg{display:block;width:112px;height:112px;stroke-width:0}.op.foto.no{opacity:.45}',
-    '.vid{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:28px;background:#333}.pronto{background:#F3EDFF;border-radius:28px;padding:34px 30px;text-align:center}.pronto b{display:block;font-size:23px;font-weight:800;color:#6200F3}',
+    '.vid{display:block;width:100%;height:100%;object-fit:contain}.pronto{background:#F3EDFF;border-radius:28px;padding:34px 30px;text-align:center}.pronto b{display:block;font-size:23px;font-weight:800;color:#6200F3}',
+    '.repro{background:#F3EDFF;border-radius:28px;overflow:hidden}[hidden]{display:none!important}',
+    '.pantalla{position:relative;aspect-ratio:16/9;cursor:pointer;background:#e6d8ff}',
+    '.tapa{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;display:grid;place-items:center}.tapa:focus-visible{outline-offset:-6px}',
+    '.circulo{width:96px;height:96px;border-radius:50%;background:#6200F3;color:#fff;display:grid;place-items:center;font-size:34px;transition:transform .15s}.tapa:hover .circulo{transform:scale(1.06)}',
+    '.mandos{display:flex;align-items:center;gap:10px;padding:14px 20px 14px 16px}',
+    '.ctl{flex:none;min-width:44px;height:44px;padding:0 10px;border:0;border-radius:22px;background:none;color:#333;font-size:16px;font-weight:700;display:grid;place-items:center;white-space:nowrap}.ctl:hover{background:#e2d3ff}.ctl svg{width:23px;height:23px}',
+    '.ctl.play{width:48px;height:48px;padding:0;border-radius:50%;background:#6200F3;color:#fff}.ctl.play:hover{background:#4e00c4}.ctl.vel{min-width:58px}',
+    '.tiempo{flex:none;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}',
+    '.linea{--p:0%;flex:1 1 120px;height:28px;margin:0 6px;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}.linea:focus-visible{outline:3px solid #6200F3;outline-offset:2px;border-radius:8px}',
+    '.linea::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,#6200F3 var(--p),#d3bffa var(--p))}.linea::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-6px;border-radius:50%;background:#6200F3;border:3px solid #fff}',
+    '.linea::-moz-range-track{height:8px;border-radius:4px;background:#d3bffa}.linea::-moz-range-progress{height:8px;border-radius:4px;background:#6200F3}.linea::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#6200F3;border:3px solid #fff}',
+    '.repro:fullscreen{border-radius:0;display:flex;flex-direction:column;width:100%;height:100%}.repro:fullscreen .pantalla{flex:1;min-height:0;aspect-ratio:auto;background:#17102a}',
+    '.repro:-webkit-full-screen{border-radius:0;display:flex;flex-direction:column;width:100%;height:100%}.repro:-webkit-full-screen .pantalla{flex:1;min-height:0;aspect-ratio:auto;background:#17102a}',
+    '@media(max-width:560px){.repro{border-radius:24px}.circulo{width:72px;height:72px;font-size:27px}.mandos{flex-wrap:wrap;gap:4px 0;padding:8px 10px 12px}.linea{order:-1;flex:1 1 100%;margin:0 2px}.tiempo{margin:0 auto 0 4px;font-size:14px}.ctl{min-width:42px;padding:0 5px;font-size:15px}.ctl.atras{margin-left:4px}.ctl.vel{min-width:42px}.ctl.voz{display:none}}',
     '.op:hover:not(:disabled){border-color:#6200F3}.op:disabled{cursor:default}',
     '.op.si{border-color:#1f8a5b;background:#e6f5ee;color:#145c3d}.op.no{border-color:#d9a3a0;background:#fdeeed;color:#8f2f2a;text-decoration:line-through;text-decoration-thickness:2px}',
     '.pie{min-height:62px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;flex-wrap:wrap}',
@@ -327,9 +438,10 @@
     video: function (caja, d) {
       if (!d.url) { caja.appendChild(mk('div', 'pronto', [mk('b', '', 'Video ' + d.n), mk('p', '', 'Este video llega pronto.')])); return; }
       var v = mk('video', 'vid');
-      v.controls = true; v.preload = 'metadata'; v.setAttribute('playsinline', ''); v.setAttribute('aria-label', d.titulo || 'Video ' + d.n);
-      v.src = d.url;
-      caja.appendChild(v);
+      v.preload = 'metadata'; v.setAttribute('aria-label', d.titulo || 'Video ' + d.n);
+      if (d.portada) v.poster = d.portada;
+      v.src = d.url + (d.portada ? '' : '#t=0.1');
+      caja.appendChild(reproductor(v, v));
     },
     // {p, g:texto grande, s:sonido que se oye antes, d:sonido después, o:[opciones], c:indice, e:explicación, x:pista}
     elige: function (caja, d) {
@@ -487,6 +599,7 @@
       for (var k = 0; k < hermanos.length; k++) hermanos[k].style.display = 'none';
       p.parentElement.appendChild(host);
     }
+    vestirVideos();
   }
   var reloj;
   function iniciar() {
