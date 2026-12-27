@@ -1,9 +1,9 @@
-/* Coreanófilos: práctica de las sesiones (GHL). v1.4.0
+/* Coreanófilos: práctica de las sesiones (GHL). v1.5.0
    Archivo en GitHub (coreanofilos/ghl-scripts), cargado por jsDelivr.
    Marca en la lección: <p style="display:none;">CF-PRACTICA {json}</p>
    Tipos: audio · video · mapa · elige · silabas · arma · suma · puntaje
    audio: un solo MP3 con todos los sonidos: {url, t:{palabra:[inicio, fin]}}. Sin audio, suena la voz del equipo.
-   Celebración: confeti (el mismo de la lectura) al terminar un juego sin ningún error; un ping en cada respuesta correcta; un sonido corto al corregir las falladas y tenerlas todas.
+   Celebración: un ping en cada respuesta correcta; confeti y fanfarria (los de la lectura) al tener bien todo un juego, a la primera o después de corregir los errores.
    En el JSON no van los signos menor que, & ni comillas curvas. */
 (function () {
   if (window.__cfPractica) return;
@@ -86,7 +86,6 @@
     } catch (e) {}
   }
   function ping() { notas([[880, 0, 0.16], [1318.5, 0.09, 0.45]]); }
-  function logro() { notas([[523.25, 0, 0.35], [659.25, 0.11, 0.35], [783.99, 0.22, 0.4], [1046.5, 0.33, 0.9]]); }
   var FIESTA = ['https://files.leadconnectorhq.com/file/6b21be1208b5b4cd19ae32c3/confetti-burst.wav',
                 'https://files.leadconnectorhq.com/file/6b21be1739cad0b849b7c9aa/fanfare-for-winner.mp3'];
   var sonidos = null;
@@ -132,7 +131,7 @@
   }
   function fiesta() { confeti(); fanfarria(); }
   function perfecta(s) { var k = Object.keys(s.juegos); return k.length > 0 && k.every(function (j) { return s.juegos[j].limpio; }); }
-  window.__cfPractica = { ping: ping, logro: logro, fiesta: fiesta };
+  window.__cfPractica = { ping: ping, fiesta: fiesta };
 
   /* ---------- dibujos para aprender palabras sin pasar por el español ---------- */
   var DIBUJOS = {
@@ -301,8 +300,8 @@
 
     function celebrar() {
       corrigio = !(cola.length === n && !fallos);
-      if (cola.length === n && !fallos) { g.limpio = true; guardar(d.sesion); fiesta(); }
-      else if (bien() === n) logro();
+      if (cola.length === n && !fallos) { g.limpio = true; guardar(d.sesion); }
+      if (bien() === n) fiesta();
     }
     function final(foco) {
       var b = bien(), faltan = todos().filter(function (i) { return !g.ok[i]; });
