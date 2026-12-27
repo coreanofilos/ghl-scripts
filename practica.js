@@ -1,9 +1,9 @@
-/* Coreanófilos: práctica de las sesiones (GHL). v1.2.0
+/* Coreanófilos: práctica de las sesiones (GHL). v1.3.0
    Archivo en GitHub (coreanofilos/ghl-scripts), cargado por jsDelivr.
    Marca en la lección: <p style="display:none;">CF-PRACTICA {json}</p>
    Tipos: audio · video · mapa · elige · silabas · arma · suma · puntaje
    audio: un solo MP3 con todos los sonidos: {url, t:{palabra:[inicio, fin]}}. Sin audio, suena la voz del equipo.
-   Celebración: un sonido al tener bien todo un juego; confeti (el mismo de la lectura) al terminar todos sin ningún error.
+   Celebración: confeti (el mismo de la lectura) al terminar un juego sin ningún error; un sonido corto al corregir las falladas y tenerlas todas.
    En el JSON no van los signos menor que, & ni comillas curvas. */
 (function () {
   if (window.__cfPractica) return;
@@ -295,9 +295,7 @@
     }
 
     function celebrar() {
-      var antes = perfecta(s);
-      if (cola.length === n && !fallos) { g.limpio = true; guardar(d.sesion); }
-      if (!antes && perfecta(s)) fiesta();
+      if (cola.length === n && !fallos) { g.limpio = true; guardar(d.sesion); fiesta(); }
       else if (bien() === n) logro();
     }
     function final(foco) {
