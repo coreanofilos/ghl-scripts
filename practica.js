@@ -1,12 +1,12 @@
-/* Coreanófilos: práctica de las sesiones (GHL). v1.0.0
+/* Coreanófilos: práctica de las sesiones (GHL). v1.2.0
    Archivo en GitHub (coreanofilos/ghl-scripts), cargado por jsDelivr.
    Marca en la lección: <p style="display:none;">CF-PRACTICA {json}</p>
    Tipos: audio · video · mapa · elige · silabas · arma · suma · puntaje
    audio: un solo MP3 con todos los sonidos: {url, t:{palabra:[inicio, fin]}}. Sin audio, suena la voz del equipo.
+   Celebración: un sonido al tener bien todo un juego; confeti (el mismo de la lectura) al terminar todos sin ningún error.
    En el JSON no van los signos menor que, & ni comillas curvas. */
 (function () {
   if (window.__cfPractica) return;
-  window.__cfPractica = true;
 
   var META = 0.8;
   var KEY = 'cf-practica-';
@@ -21,6 +21,7 @@
   function guardar(id) {
     var s = ses(id), o = {};
     for (var k in s.juegos) o[k] = s.juegos[k].ok;
+    o._limpio = Object.keys(s.juegos).filter(function (j) { return s.juegos[j].limpio; });
     s.guardado = o;
     try { localStorage.setItem(KEY + id, JSON.stringify(o)); } catch (e) {}
     s.pintar.forEach(function (f) { f(); });
@@ -61,6 +62,73 @@
   }
 
   function haySonido(it) { return !!(voz || it.a || (pista && pista.t[it.s])); }
+
+  /* ---------- celebración ---------- */
+  var ac = null;
+  function notas(lista) {   // [frecuencia, inicio, duración]
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      var t0 = ac.currentTime + 0.03;
+      lista.forEach(function (n) {
+        [[1, 0.2], [2, 0.05]].forEach(function (h) {
+          var o = ac.createOscillator(), g = ac.createGain(), t = t0 + n[1];
+          o.type = 'sine'; o.frequency.value = n[0] * h[0];
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(h[1], t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + n[2]);
+          o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + n[2] + 0.05);
+        });
+      });
+    } catch (e) {}
+  }
+  function logro() { notas([[523.25, 0, 0.35], [659.25, 0.11, 0.35], [783.99, 0.22, 0.4], [1046.5, 0.33, 0.9]]); }
+  var FIESTA = ['https://files.leadconnectorhq.com/file/6b21be1208b5b4cd19ae32c3/confetti-burst.wav',
+                'https://files.leadconnectorhq.com/file/6b21be1739cad0b849b7c9aa/fanfare-for-winner.mp3'];
+  var sonidos = null;
+  function fanfarria() {
+    var respaldo = false;
+    function sinArchivo() {
+      if (respaldo) return;
+      respaldo = true;
+      notas([[523.25, 0, 0.25], [523.25, 0.16, 0.2], [523.25, 0.3, 0.2], [659.25, 0.44, 0.45], [783.99, 0.44, 0.45], [587.33, 0.8, 0.3], [783.99, 1.02, 1.4], [1046.5, 1.02, 1.4], [1318.5, 1.02, 1.4]]);
+    }
+    sonidos = sonidos || FIESTA.map(function (u) { return new Audio(u); });
+    sonidos.forEach(function (a) {
+      try { a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(sinArchivo); } catch (e) { sinArchivo(); }
+    });
+  }
+  var COLORES = ['#7b28cd', '#ae8ce8', '#ffb3d1', '#ffd166', '#7fd3ff', '#9be7b0'], lienzo = null, papeles = [], cuadroAnim = 0;
+  function confeti() {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    if (!lienzo) {
+      lienzo = document.createElement('canvas');
+      lienzo.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000';
+    }
+    document.body.appendChild(lienzo);
+    lienzo.width = innerWidth; lienzo.height = innerHeight;
+    var W = lienzo.width, H = lienzo.height, cx = lienzo.getContext('2d');
+    for (var i = 0; i < 180; i++) {
+      var izq = i % 2 === 0;
+      papeles.push({ x: izq ? -10 : W + 10, y: H * 0.75, vx: (izq ? 1 : -1) * (5 + Math.random() * 9), vy: -(10 + Math.random() * 12),
+        r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.35, w: 6 + Math.random() * 7, h: 4 + Math.random() * 5, c: COLORES[i % COLORES.length], n: 0 });
+    }
+    function cuadro() {
+      cx.clearRect(0, 0, lienzo.width, lienzo.height);
+      papeles = papeles.filter(function (b) { return b.y < lienzo.height + 40 && b.n < 400; });
+      papeles.forEach(function (b) {
+        b.n++; b.vy += 0.32; b.vx *= 0.985; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+        cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.fillStyle = b.c;
+        cx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.abs(Math.cos(b.r * 2))); cx.restore();
+      });
+      if (papeles.length) cuadroAnim = requestAnimationFrame(cuadro);
+      else { cuadroAnim = 0; lienzo.remove(); }
+    }
+    if (!cuadroAnim) cuadroAnim = requestAnimationFrame(cuadro);
+  }
+  function fiesta() { confeti(); fanfarria(); }
+  function perfecta(s) { var k = Object.keys(s.juegos); return k.length > 0 && k.every(function (j) { return s.juegos[j].limpio; }); }
+  window.__cfPractica = { logro: logro, fiesta: fiesta };
 
   /* ---------- dibujos para aprender palabras sin pasar por el español ---------- */
   var DIBUJOS = {
@@ -124,6 +192,7 @@
     '.oir{width:112px;height:112px;border:0;border-radius:50%;background:#6200F3;color:#fff;display:grid;place-items:center;font-size:36px;transition:transform .15s}.oir:hover{transform:scale(1.05)}',
     '.opc{display:flex;gap:12px;flex-wrap:wrap}',
     '.op{flex:1 1 90px;min-height:58px;padding:12px 18px;border:2px solid #cfc6e2;border-radius:36px;background:#fff;font-size:18px;font-weight:700;line-height:1.35;text-align:center;transition:border-color .15s}',
+    '.ayuda{text-align:center;margin:-8px 0 18px}.trad{border:0;background:none;padding:10px 14px;min-height:44px;font-size:15px;font-weight:600;color:#6200F3;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}.trad[aria-expanded=true]{text-decoration:none;color:#333;font-weight:700}',
     '.op.ko{font-size:34px;line-height:1.1}',
     '.opc.largas{flex-direction:column}.opc.largas .op{flex:none;text-align:left;padding:14px 24px;font-size:17px;font-weight:600;border-radius:28px}',
     '.op.foto{flex:1 1 130px;border-radius:26px;padding:14px;display:grid;place-items:center}.dib{display:block}.dib svg{display:block;width:112px;height:112px;stroke-width:0}.op.foto.no{opacity:.45}',
@@ -171,15 +240,16 @@
     var s = ses(d.sesion), n = d.items.length;
     var g = s.juegos[d.id] = { total: n, ok: (s.guardado[d.id] || []).slice(0, n) };
     while (g.ok.length < n) g.ok.push(0);
-    var cola, pos;
+    g.limpio = (s.guardado._limpio || []).indexOf(d.id) > -1;   // hizo una vuelta completa sin ningún error
+    var cola, pos, fallos;
 
     function todos() { return d.items.map(function (_, i) { return i; }); }
-    function empezar(lista) { cola = lista; pos = 0; mostrar(); }
+    function empezar(lista) { cola = lista; pos = 0; fallos = 0; mostrar(); }
     function bien() { return g.ok.filter(Boolean).length; }
 
     function mostrar(foco) {
       caja.textContent = '';
-      if (pos >= cola.length) return final(foco);
+      if (pos >= cola.length) { celebrar(); return final(foco); }
       var idx = cola[pos], it = d.items[idx], fallo = false, listo = false;
       var puntos = mk('div', 'puntos', cola.map(function (q, k) {
         return mk('i', k < pos ? (g.ok[q] ? 'ya' : 'casi') : (k === pos ? 'va' : ''));
@@ -191,6 +261,17 @@
       var dice = mk('p', 'dice');
       dice.setAttribute('aria-live', 'polite');
       var pie = mk('div', 'pie', [dice]);
+      // Salida para quien se traba: la traducción solo aparece si la persona la pide
+      var ayuda = null, tr = it.t || it.es;
+      if (tr) {
+        var bt = boton('trad', 'Ver en español', function () {
+          var ver = bt.getAttribute('aria-expanded') !== 'true';
+          bt.setAttribute('aria-expanded', ver ? 'true' : 'false');
+          bt.textContent = ver ? tr : 'Ver en español';
+        });
+        bt.setAttribute('aria-expanded', 'false');
+        ayuda = mk('div', 'ayuda', bt);
+      }
       dibujar(it, {
         poner: function (el) { caja.appendChild(el); },
         mal: function (t) { fallo = true; dice.className = 'dice no'; dice.textContent = t || 'Casi. Inténtalo otra vez.'; },
@@ -198,6 +279,7 @@
           if (listo) return;
           listo = true;
           g.ok[idx] = fallo ? 0 : 1;
+          if (fallo) fallos++;
           guardar(d.sesion);
           puntos.children[pos].className = fallo ? 'casi' : 'ya';
           dice.className = 'dice si';
@@ -207,10 +289,17 @@
           b.focus({ preventScroll: true });
         }
       });
+      if (ayuda) { var esc0 = caja.querySelector('.escena'); esc0 ? esc0.insertAdjacentElement('afterend', ayuda) : caja.appendChild(ayuda); }
       caja.appendChild(pie);
       if (foco) { var f = caja.querySelector('.oir,.op,.hueco'); if (f) f.focus({ preventScroll: true }); }
     }
 
+    function celebrar() {
+      var antes = perfecta(s);
+      if (cola.length === n && !fallos) { g.limpio = true; guardar(d.sesion); }
+      if (!antes && perfecta(s)) fiesta();
+      else if (bien() === n) logro();
+    }
     function final(foco) {
       var b = bien(), faltan = todos().filter(function (i) { return !g.ok[i]; });
       var bts = mk('div', 'bts');
@@ -225,7 +314,7 @@
     }
     function orden() { return d.fijo ? todos() : mezclar(todos()); }
     s.reiniciar = s.reiniciar || [];
-    s.reiniciar.push(function () { g.ok = g.ok.map(function () { return 0; }); empezar(orden()); });
+    s.reiniciar.push(function () { g.ok = g.ok.map(function () { return 0; }); g.limpio = false; empezar(orden()); });
     if (bien() === n) { cola = []; pos = 0; caja.textContent = ''; final(); } else empezar(orden());
   }
 
@@ -283,7 +372,7 @@
               esc.textContent = '';
               esc.appendChild(mk('div', 'cuadros', it.w.split('').map(function (c, i) { var q = mk('div', 'cuadro ko', c); q.style.animationDelay = i * 0.12 + 's'; return q; })));
               sonar(it.w, it.a);
-              r.ok(n + ' cuadros, ' + n + ' sílabas. Significa “' + it.es + '”.');
+              r.ok(n + ' cuadros, ' + n + ' sílabas.');
             } else { b.classList.add('no'); b.disabled = true; r.mal('Casi. Cuenta los cuadros, no las líneas de cada letra.'); }
           });
           bs.push(b); ops.appendChild(b);
@@ -366,8 +455,9 @@
         if (!tot) return;
         var meta = Math.ceil(tot * META);
         i.style.width = 100 * ok / tot + '%';
-        t.textContent = ok >= meta ? '¡Completaste la práctica de hoy!' : 'Llevas ' + ok + ' de ' + tot + ' respuestas correctas';
-        sub.textContent = ok >= meta ? 'Acertaste ' + ok + ' de ' + tot + '. Puedes repetir los juegos cuando quieras.' : 'Te faltan ' + (meta - ok) + ' para completar la práctica. Repite las que fallaste, sin límite.';
+        var sinErrores = ok === tot && perfecta(s);
+        t.textContent = sinErrores ? '¡Práctica perfecta!' : ok >= meta ? '¡Completaste la práctica de hoy!' : 'Llevas ' + ok + ' de ' + tot + ' respuestas correctas';
+        sub.textContent = sinErrores ? 'Terminaste todos los juegos sin un solo error.' : ok >= meta ? 'Acertaste ' + ok + ' de ' + tot + '. Puedes repetir los juegos cuando quieras.' : 'Te faltan ' + (meta - ok) + ' para completar la práctica. Repite las que fallaste, sin límite.';
         otra.style.display = ok ? '' : 'none';
       }
       s.pintar.push(pintar);
