@@ -1,4 +1,4 @@
-/* Coreanófilos · recorrido.js v1.0.0 (2026-12-29) · recorrido guiado de la plataforma
+/* Coreanófilos · recorrido.js v1.0.1 (2026-12-29) · recorrido guiado de la plataforma
    Se abre solo una vez por navegador, en computador. Los textos están en PASOS. */
 (function () {
   "use strict";
@@ -166,7 +166,11 @@
       if (!host || actual !== turno) return;
       var e = enPagina(p.pag) ? p.el() : null, ok = e && visible([].concat(e)[0]);
       if (!ok && Date.now() - inicio < 9000) return void setTimeout(espera, 150);
-      if (ok) [].concat(e)[0].scrollIntoView({ block: [].concat(e)[0].offsetHeight > innerHeight / 2 ? "start" : "center" });
+      if (ok) {
+        var uno = [].concat(e)[0], arriba = uno.getBoundingClientRect().top, alto = uno.offsetHeight > innerHeight / 2;
+        if (!alto) uno.scrollIntoView({ block: "center" });
+        else if (arriba > innerHeight * .4 || 0 > arriba) uno.scrollIntoView({ block: "start" });
+      }
       setTimeout(function () { if (host && actual === turno) dibuja(i, ok ? e : null); }, 120);
     })();
   }
@@ -214,7 +218,7 @@
     var a = nodo("a", "s", "Escribir por WhatsApp"); a.href = WHATSAPP; a.target = "_blank"; a.rel = "noopener"; a.className = "k s";
     a.style.cssText = "background:none;color:#4a1a85;padding:13px 12px";
     grande("Ya sabes dónde está todo", ["Ahora preséntate con la comunidad. Un saludo corto es un gran primer paso.", "¿Algo no te funciona? Escríbenos por WhatsApp y lo resolvemos contigo. Para repetir este recorrido, usa el botón «Recorrido», arriba a la derecha."],
-      [boton("Presentarme", "k", function () { termina(); var e = presentate(); if (e) e.click(); }), a]);
+      [boton("Presentarme", "k", function () { termina(); var e = presentate(), l = e && e.parentElement.querySelector("a[href]"); if (l || e) (l || e).click(); }), a]);
     confeti();
   }
 
@@ -223,7 +227,7 @@
     var ref = document.getElementById("dark-mode-button");
     if (!ref || innerWidth < ANCHO_MIN || document.getElementById("cf-recorrido-boton")) return;
     var b = nodo("button", "", "Recorrido"); b.id = "cf-recorrido-boton"; b.type = "button";
-    b.style.cssText = "font:600 14px/1 Montserrat,system-ui,sans-serif;color:#4a1a85;background:#f3ebfc;border:0;border-radius:999px;padding:10px 14px;margin-right:8px;cursor:pointer";
+    b.style.cssText = "font:600 14px/1 Montserrat,system-ui,sans-serif;color:#4a1a85;background:#f3ebfc;border:0;border-radius:999px;padding:10px 14px;margin-right:8px;cursor:pointer;vertical-align:middle;position:relative;top:-6px";
     b.onclick = function () { muestra(0); };
     ref.parentNode.insertBefore(b, ref);
   }
