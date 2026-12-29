@@ -1,5 +1,6 @@
-/* Coreanófilos · recorrido.js v1.0.1 (2026-12-29) · recorrido guiado de la plataforma
-   Se abre solo una vez por navegador, en computador. Los textos están en PASOS. */
+/* Coreanófilos · recorrido.js v1.1.0 (2026-12-29) · recorrido guiado y aviso para celular
+   Se abre solo una vez por navegador, en computador. Los textos están en PASOS.
+   En celular muestra, como máximo una vez por semana, el aviso de abrirla en un computador. */
 (function () {
   "use strict";
   if (window.__cfRecorrido) return;
@@ -11,6 +12,8 @@
   var ANCHO_MIN = 1000;
   var VISTO = "cf_recorrido_visto", PASO = "cf_recorrido_paso";
   var demo = window.__cfRecorridoDemo || null;
+  var AVISO = "cf_aviso_computador", DIAS_AVISO = 7;
+  var MENSAJE = "Plataforma de Coreanófilos, para abrir en mi computador: https://coreanofilos.app.clientclub.net";
 
   /* ---------- Buscar cosas en la plataforma ---------- */
   function $(s) { return document.querySelector(s); }
@@ -70,8 +73,9 @@
   ];
 
   /* ---------- Memoria ---------- */
-  function lee(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function guarda(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  var memoria = {}; /* respaldo por si el navegador no deja guardar */
+  function lee(k) { if (k in memoria) return memoria[k]; try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function guarda(k, v) { memoria[k] = v; try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 
   /* ---------- Dibujo ---------- */
   var CSS = [
@@ -89,10 +93,11 @@
     ".k{background:#7b28cd;color:#fff}.k:hover{background:#4a1a85}.s{background:none;color:#4a1a85;padding:13px 12px}.s:hover{background:#f3ebfc}",
     ".x{position:absolute;right:10px;top:12px;width:36px;height:36px;padding:0;background:none;color:#6d6482;font-size:20px}.x:hover{background:#f3ebfc}.p .av{margin-right:34px;margin-top:3px}",
     "button:focus-visible,a:focus-visible{outline:3px solid #ffc94d;outline-offset:2px}",
+    ".m{left:0;right:0;bottom:0;width:100%;max-width:none;border-radius:24px 24px 0 0;padding:28px 24px calc(20px + env(safe-area-inset-bottom))}.m h2{font-size:25px;margin-bottom:10px}.m p{font-size:16px}.m .b{flex-direction:column;align-items:stretch;gap:4px;margin-top:22px}.m .b button,.m .b a{text-align:center;padding:16px 20px;font-size:16px}.m .y{font-size:14px;color:#6d6482;margin:6px 0 8px;text-align:center}",
     ".c{position:fixed;left:50%;top:60%;pointer-events:none}",
     "@media (prefers-reduced-motion:reduce){*{transition:none!important}}"
   ].join("");
-  var host, capa, actual = -1, objetivo = null, raf = 0, antes = null;
+  var host, capa, actual = -1, objetivo = null, raf = 0, antes = null, alCerrar = null;
 
   function nodo(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }
   function abre() {
@@ -104,14 +109,14 @@
     document.addEventListener("keydown", tecla, true);
   }
   function cierra() {
-    cancelAnimationFrame(raf); objetivo = null; actual = -1;
+    cancelAnimationFrame(raf); objetivo = null; actual = -1; alCerrar = null;
     if (host) host.remove(); host = null;
     document.removeEventListener("keydown", tecla, true);
     if (antes && antes.focus) antes.focus();
   }
   function termina() { guarda(VISTO, "1"); guarda(PASO, null); cierra(); }
   function tecla(e) {
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); termina(); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); (alCerrar || termina)(); }
     else if (e.key === "ArrowRight" && actual >= 0 && !PASOS[actual].fin) { e.preventDefault(); muestra(actual + 1); }
     else if (e.key === "ArrowLeft" && actual > 0) { e.preventDefault(); muestra(actual - 1); }
     else if (e.key === "Tab") {
@@ -222,6 +227,29 @@
     confeti();
   }
 
+  /* ---------- Aviso para celular ---------- */
+  function esCelular() {
+    if (demo) return !!demo.celular;
+    return innerWidth < ANCHO_MIN && matchMedia("(pointer:coarse)").matches;
+  }
+  function aviso() {
+    function espera() { guarda(AVISO, String(Date.now() + DIAS_AVISO * 864e5)); cierra(); }
+    function nunca() { guarda(AVISO, "nunca"); cierra(); }
+    abre(); alCerrar = espera; capa.textContent = "";
+    var fondo = nodo("div", "sin"); fondo.onclick = espera; capa.appendChild(fondo);
+    var t = tarjeta("Ábrela en tu computador", ["En el celular puedes ver anuncios y grabaciones. Para tus lecciones y juegos, usa un computador: ahí también te espera un recorrido de dos minutos."], "m"), b = nodo("div", "b");
+    var a = nodo("a", "k", "Enviarme el enlace"); a.href = "https://wa.me/?text=" + encodeURIComponent(MENSAJE); a.target = "_blank"; a.rel = "noopener";
+    a.onclick = function () { setTimeout(espera, 400); };
+    b.appendChild(a); b.appendChild(nodo("p", "y", "Se abre WhatsApp. Elige tu propio chat."));
+    b.appendChild(boton("Seguir en el celular", "s", espera));
+    b.appendChild(boton("Ya la abrí en mi computador", "s", nunca));
+    t.appendChild(b); capa.appendChild(t); t.focus({ preventScroll: true });
+  }
+  function tocaAviso() {
+    var v = lee(AVISO);
+    return v !== "nunca" && !(+v > Date.now()) && (demo || /^\/(communities\/groups|courses)\//.test(ruta()));
+  }
+
   /* ---------- Botón para repetirlo y arranque ---------- */
   function ponBoton() {
     var ref = document.getElementById("dark-mode-button");
@@ -233,7 +261,9 @@
   }
   function revisa() {
     ponBoton();
-    if (host || innerWidth < ANCHO_MIN) return;
+    if (host) return;
+    if (esCelular()) { if (tocaAviso()) aviso(); return; }
+    if (innerWidth < ANCHO_MIN) return;
     var p = lee(PASO);
     if (p !== null && PASOS[+p]) { muestra(+p); return; }
     if (!lee(VISTO) && enPagina("inicio") && visible(document.getElementById("group-tabs-nav-learning"))) bienvenida();
